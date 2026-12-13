@@ -16,6 +16,7 @@ const dragging = ref(false);
 const dragged = ref(false);
 const dragStart = ref({ x: 0, y: 0, px: 0, py: 0 });
 const stageEl = ref(null);
+const imgEl = ref(null);
 const zoomBounds = computed(() => {
   const a = Number(state.settings.zoomMin) || 100;
   const b = Number(state.settings.zoomMax) || 500;
@@ -154,18 +155,30 @@ async function similar() {
   }
 }
 
-function maxPan() {
-  if (!stageEl.value) return [0, 0];
-  return [
-    (stageEl.value.clientWidth * (zoom.value - 1)) / 2,
-    (stageEl.value.clientHeight * (zoom.value - 1)) / 2,
-  ];
+function measure() {
+  const img = imgEl.value;
+  const area = stageEl.value;
+  if (!img || !area) return null;
+  const baseW = img.offsetWidth;
+  const baseH = img.offsetHeight;
+  if (!baseW || !baseH) return null;
+  return {
+    baseW,
+    baseH,
+    areaW: area.clientWidth,
+    areaH: area.clientHeight,
+    offsetX: img.offsetLeft + baseW / 2 - area.clientWidth / 2,
+    offsetY: img.offsetTop + baseH / 2 - area.clientHeight / 2,
+  };
 }
 
 function clampPan() {
-  const [mx, my] = maxPan();
-  panX.value = Math.min(mx, Math.max(-mx, panX.value));
-  panY.value = Math.min(my, Math.max(-my, panY.value));
+  const d = measure();
+  if (!d) return;
+  const maxX = Math.max(0, (d.baseW * zoom.value - d.areaW) / 2);
+  const maxY = Math.max(0, (d.baseH * zoom.value - d.areaH) / 2);
+  panX.value = Math.max(-maxX - d.offsetX, Math.min(maxX - d.offsetX, panX.value));
+  panY.value = Math.max(-maxY - d.offsetY, Math.min(maxY - d.offsetY, panY.value));
 }
 
 function resetView() {
@@ -176,13 +189,27 @@ function resetView() {
 
 function onWheel(e) {
   if (!current.value || current.value.is_video) return;
-  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  const d = measure();
+  if (!d) return;
+  const rect = stageEl.value.getBoundingClientRect();
+  const point = {
+    x: e.clientX - rect.left - d.areaW / 2,
+    y: e.clientY - rect.top - d.areaH / 2,
+  };
   const [min, max] = zoomBounds.value;
-  zoom.value = Math.min(max, Math.max(min, zoom.value * factor));
-  if (zoom.value <= 1) {
+  const step = Math.max(-0.5, Math.min(0.5, e.deltaY * 0.003));
+  const factor = Math.exp(-step);
+  const next = Math.max(min, Math.min(max, zoom.value * factor));
+  const k = next / zoom.value;
+  const qx = point.x - d.offsetX;
+  const qy = point.y - d.offsetY;
+  zoom.value = next;
+  if (next <= 1) {
     panX.value = 0;
     panY.value = 0;
   } else {
+    panX.value = qx - (qx - panX.value) * k;
+    panY.value = qy - (qy - panY.value) * k;
     clampPan();
   }
 }
@@ -277,6 +304,7 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
       ></video>
       <img
         v-else
+        ref="imgEl"
         :src="imgSrc"
         :alt="current.name"
         draggable="false"
