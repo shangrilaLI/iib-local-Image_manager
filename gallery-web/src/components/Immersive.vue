@@ -344,7 +344,7 @@ onUnmounted(() => {
         autoplay
         :style="{ maxWidth: '100%', maxHeight: 'calc(100vh - 36px)', objectFit: fillMode }"
       ></video>
-      <div v-else ref="panEl" class="img-pan">
+      <div v-else ref="panEl" class="img-pan" :class="{ dragging }">
         <img
           ref="imgEl"
           :src="imgSrc"
