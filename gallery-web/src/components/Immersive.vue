@@ -282,6 +282,8 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
           <button class="btn act-fav" :title="current.favorite ? '取消收藏' : '收藏'" @click="toggleFav">{{ current.favorite ? "♥ 已收藏" : "♡ 收藏" }}</button>
           <button class="btn act-star" @click="cycleStars">★ {{ current.stars || 0 }}</button>
           <button class="btn act-tag" title="编辑标签" @click="editTags">✎ 标签</button>
+        </div>
+        <div class="act-row">
           <button class="btn act-ai" @click="runWd14(current)">🏷 WD14</button>
           <button class="btn act-album" title="加入相册" @click="addToAlbum">＋ 入册</button>
           <button class="btn act-similar" title="查找相似图片" @click="similar">≈ 相似</button>
@@ -293,9 +295,10 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
             class="btn act-raw"
             @click="rawMode = !rawMode; zoom = 1; toast(rawMode ? '已切换到原图' : '已切回预览图')"
           >⤓ {{ rawMode ? "预览图" : "原图" }}</button>
+        </div>
+        <div class="act-row">
           <button class="btn danger act-delete" @click="recycle">♻ 删除</button>
           <button class="btn act-tiktok" title="进入抖音模式" @click="openTiktok">▶ 抖音</button>
-          <button class="btn act-close" title="关闭详情" @click="close">✕ 关闭</button>
         </div>
       </div>
     </aside>
