@@ -94,20 +94,38 @@ const meta = computed(() => {
 async function load() {
   loading.value = true;
   try {
-    const data = state.q
-      ? await api.photos({
-          q: state.q,
-          album_id: state.albumId,
-          album_recursive: 1,
-          limit: 500,
-          sort: "taken_desc",
-          collapse: state.settings.collapse ? 1 : 0,
-        })
-      : await api.albumPhotos(state.albumId, {
-          limit: 500,
-          order: order.value,
-          collapse: state.settings.collapse ? 1 : 0,
-        });
+    let data;
+    if (state.q && album.value && album.value.kind === "smart") {
+      // 智能相册没有 album_image 成员，先取规则结果再按关键词过滤
+      const all = await api.albumPhotos(state.albumId, {
+        limit: 500,
+        order: order.value,
+        collapse: state.settings.collapse ? 1 : 0,
+      });
+      const needle = state.q.toLowerCase();
+      data = {
+        items: (all.items || []).filter(
+          (p) =>
+            (p.name || "").toLowerCase().includes(needle) ||
+            (p.tags || []).some((tag) => String(tag).toLowerCase().includes(needle))
+        ),
+      };
+    } else if (state.q) {
+      data = await api.photos({
+        q: state.q,
+        album_id: state.albumId,
+        album_recursive: 1,
+        limit: 500,
+        sort: "taken_desc",
+        collapse: state.settings.collapse ? 1 : 0,
+      });
+    } else {
+      data = await api.albumPhotos(state.albumId, {
+        limit: 500,
+        order: order.value,
+        collapse: state.settings.collapse ? 1 : 0,
+      });
+    }
     photos.value = data.items || [];
     state.photos = photos.value;
   } catch (err) {
