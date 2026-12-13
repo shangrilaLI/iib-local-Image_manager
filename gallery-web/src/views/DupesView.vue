@@ -20,8 +20,6 @@ const uploadResults = ref([]);
 const mains = ref({});
 const uploadState = ref("");
 const fileInput = ref(null);
-const actions = makePhotoActions(() => state.photos, async () => {});
-
 const visibleGroups = computed(() => {
   const q = (state.q || "").trim().toLowerCase();
   if (!q) return groups.value;
@@ -35,6 +33,22 @@ const visibleGroups = computed(() => {
     }))
     .filter((g) => g.items.length);
 });
+
+const visiblePhotos = computed(() =>
+  kind.value === "upload"
+    ? uploadResults.value
+    : visibleGroups.value.flatMap((g) => g.items || [])
+);
+
+const actions = makePhotoActions(() => visiblePhotos.value, async () => {});
+
+watch(
+  visiblePhotos,
+  (list) => {
+    if (state.view === "dupes") state.photos = list;
+  },
+  { immediate: true }
+);
 
 async function load() {
   loading.value = true;
@@ -83,7 +97,6 @@ async function upload(event) {
     const r = await api.uploadSimilar(file, threshold.value);
     uploadState.value = `找到 ${r.count} 张（阈值 ${r.threshold}）`;
     uploadResults.value = r.items || [];
-    state.photos = uploadResults.value;
   } catch (err) {
     uploadState.value = "";
     toast(err.message);
@@ -136,8 +149,10 @@ onMounted(load);
           :key="p.id"
           :photo="p"
           @open="actions.openPhoto"
+          @dups="actions.showDups"
           @favorite="actions.favorite"
           @stars="actions.setStars"
+          @ctx="actions.onCtx"
         />
       </div>
       <div v-else-if="uploadState && !loading" class="empty">没找到相似图片，可以调高阈值再试</div>
