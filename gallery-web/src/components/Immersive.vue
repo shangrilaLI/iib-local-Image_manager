@@ -10,6 +10,12 @@ const tagMeta = computed(() => Object.fromEntries((state.tags || []).map((t) => 
 const detail = ref(null);
 const rawMode = ref(false);
 const zoom = ref(1);
+const panX = ref(0);
+const panY = ref(0);
+const dragging = ref(false);
+const dragged = ref(false);
+const dragStart = ref({ x: 0, y: 0, px: 0, py: 0 });
+const stageEl = ref(null);
 const zoomBounds = computed(() => {
   const a = Number(state.settings.zoomMin) || 100;
   const b = Number(state.settings.zoomMax) || 500;
@@ -148,16 +154,77 @@ async function similar() {
   }
 }
 
+function maxPan() {
+  if (!stageEl.value) return [0, 0];
+  return [
+    (stageEl.value.clientWidth * (zoom.value - 1)) / 2,
+    (stageEl.value.clientHeight * (zoom.value - 1)) / 2,
+  ];
+}
+
+function clampPan() {
+  const [mx, my] = maxPan();
+  panX.value = Math.min(mx, Math.max(-mx, panX.value));
+  panY.value = Math.min(my, Math.max(-my, panY.value));
+}
+
+function resetView() {
+  zoom.value = 1;
+  panX.value = 0;
+  panY.value = 0;
+}
+
 function onWheel(e) {
   if (!current.value || current.value.is_video) return;
   const factor = e.deltaY < 0 ? 1.12 : 0.89;
   const [min, max] = zoomBounds.value;
   zoom.value = Math.min(max, Math.max(min, zoom.value * factor));
+  if (zoom.value <= 1) {
+    panX.value = 0;
+    panY.value = 0;
+  } else {
+    clampPan();
+  }
+}
+
+function onPointerDown(e) {
+  if (e.button !== 0 || zoom.value <= 1) return;
+  dragging.value = true;
+  dragged.value = false;
+  dragStart.value = {
+    x: e.clientX,
+    y: e.clientY,
+    px: panX.value,
+    py: panY.value,
+  };
+  e.currentTarget.setPointerCapture?.(e.pointerId);
+  e.preventDefault();
+}
+
+function onPointerMove(e) {
+  if (!dragging.value) return;
+  const dx = e.clientX - dragStart.value.x;
+  const dy = e.clientY - dragStart.value.y;
+  if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragged.value = true;
+  panX.value = dragStart.value.px + dx;
+  panY.value = dragStart.value.py + dy;
+  clampPan();
+  e.preventDefault();
+}
+
+function onPointerUp(e) {
+  if (!dragging.value) return;
+  dragging.value = false;
+  e.currentTarget.releasePointerCapture?.(e.pointerId);
 }
 
 function onImageClick() {
+  if (dragged.value) {
+    dragged.value = false;
+    return;
+  }
   if (zoom.value !== 1) {
-    zoom.value = 1;
+    resetView();
     return;
   }
   if (state.settings.clickToNext !== false) step(1);
@@ -184,12 +251,12 @@ function onKey(e) {
 }
 
 watch(() => state.detail.open, (open) => {
-  zoom.value = 1;
+  resetView();
   if (open) loadDetail();
 });
 watch(() => state.detail.index, () => {
   rawMode.value = false;
-  zoom.value = 1;
+  resetView();
   if (state.detail.open) loadDetail();
 });
 
@@ -199,7 +266,7 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
 
 <template>
   <div class="immersive" :class="{ open: state.detail.open && current }">
-    <div v-if="current" class="stage">
+    <div v-if="current" ref="stageEl" class="stage">
       <span class="counter">{{ state.detail.index + 1 }} / {{ state.detail.items.length }}</span>
       <video
         v-if="current.is_video"
@@ -212,9 +279,20 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
         v-else
         :src="imgSrc"
         :alt="current.name"
-        :style="{ objectFit: fillMode, transform: `scale(${zoom})`, cursor: zoom > 1 ? 'zoom-out' : 'zoom-in' }"
+        draggable="false"
+        :style="{
+          objectFit: fillMode,
+          transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
+          cursor: zoom > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in',
+          touchAction: zoom > 1 ? 'none' : 'auto',
+        }"
         @click="onImageClick"
         @wheel.prevent="onWheel"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
+        @dragstart.prevent
       />
       <span v-if="zoom !== 1" class="zoom-badge">{{ Math.round(zoom * 100) }}%</span>
       <div class="float-actions">
