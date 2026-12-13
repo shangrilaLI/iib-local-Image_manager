@@ -20,6 +20,7 @@ import { t } from "../i18n";
 import { api } from "../api";
 import { HUE_NAMES, fmtDate } from "../utils";
 import { runWd14 } from "../composables/photoActions";
+import { useIsActiveTab } from "../composables/tabContext";
 
 const loading = ref(true);
 const nextCursor = ref(null);
@@ -27,6 +28,7 @@ const total = ref(0);
 const showDuplicates = ref(null);
 const searchAlbums = ref([]);
 const sort = ref(state.sort || "taken_desc");
+const isActiveTab = useIsActiveTab();
 
 const formats = ["JPEG", "PNG", "HEIC", "TIFF", "WEBP", "AVIF", "GIF", "BMP", "JXL", "RAW", "MP4", "MOV", "WEBM", "MKV"];
 
@@ -97,7 +99,7 @@ async function load() {
 const loadingMore = ref(false);
 
 async function loadMore() {
-  if (!nextCursor.value || loadingMore.value) return;
+  if (!isActiveTab() || !nextCursor.value || loadingMore.value) return;
   loadingMore.value = true;
   try {
     const data = await api.photos(params(nextCursor.value));
@@ -297,6 +299,7 @@ async function scanNow() {
 }
 
 function onDataChanged() {
+  if (!isActiveTab()) return;
   if (state.view === "timeline") load();
 }
 
@@ -315,6 +318,7 @@ onUnmounted(() => {
 watch(
   () => [state.view, state.q, state.filters, sort.value],
   () => {
+    if (!isActiveTab()) return;
     if (state.view === "timeline") load();
   },
   { deep: true }

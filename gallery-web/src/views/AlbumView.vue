@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import AlbumCard from "../components/AlbumCard.vue";
 import PhotoCard from "../components/PhotoCard.vue";
 import { makePhotoActions } from "../composables/photoActions";
+import { useIsActiveTab } from "../composables/tabContext";
 import {
   loadAlbums,
   navigate,
@@ -25,6 +26,7 @@ const order = computed({
   },
 });
 const actions = makePhotoActions(() => photos.value, load);
+const isActiveTab = useIsActiveTab();
 const thumbSize = computed(() => (String(state.settings.thumb || "256") === "512" ? 512 : 256));
 const gridStyle = computed(() => ({
   gridTemplateColumns: `repeat(auto-fill, minmax(${Number(state.settings.density) || 190}px, 1fr))`,
@@ -34,6 +36,7 @@ const dragCtx = ref(null);
 watch(
   () => state.layout,
   () => {
+    if (!isActiveTab()) return;
     if (state.albumId) load();
   }
 );
@@ -41,6 +44,7 @@ watch(
 watch(
   () => state.q,
   () => {
+    if (!isActiveTab()) return;
     if (state.albumId) load();
   }
 );
@@ -205,6 +209,7 @@ async function removeAlbum() {
 }
 
 function onDataChanged() {
+  if (!isActiveTab()) return;
   if (state.view === "album" && state.albumId) load();
 }
 

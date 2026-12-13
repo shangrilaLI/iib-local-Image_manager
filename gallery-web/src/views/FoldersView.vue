@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import PhotoCard from "../components/PhotoCard.vue";
 import { makePhotoActions } from "../composables/photoActions";
 import { openFolderMenu } from "../composables/albumActions";
+import { useIsActiveTab } from "../composables/tabContext";
 import { loadAlbums, navigate, state, toast, uiChoose } from "../store";
 import { t } from "../i18n";
 import { api } from "../api";
@@ -15,6 +16,7 @@ const photosCursor = ref("");
 const loadingMore = ref(false);
 const parent = ref(null);
 const actions = makePhotoActions(() => photos.value, load);
+const isActiveTab = useIsActiveTab();
 
 const path = computed(() => state.folderPath || "");
 const crumbs = computed(() => {
@@ -101,6 +103,7 @@ async function scanHere() {
 }
 
 function onDataChanged() {
+  if (!isActiveTab()) return;
   if (state.view === "folders") load();
 }
 
@@ -113,7 +116,10 @@ onUnmounted(() => window.removeEventListener("iib:data-changed", onDataChanged))
 
 watch(
   () => state.q,
-  () => load()
+  () => {
+    if (!isActiveTab()) return;
+    load();
+  }
 );
 </script>
 

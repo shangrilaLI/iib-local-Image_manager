@@ -7,11 +7,13 @@ import { t } from "../i18n";
 import { api } from "../api";
 import { openAlbumMenu, refreshAlbums } from "../composables/albumActions";
 import { makePhotoActions } from "../composables/photoActions";
+import { useIsActiveTab } from "../composables/tabContext";
 
 const sort = ref("recent");
 const query = ref("");
 const type = ref("all");
 const loading = ref(true);
+const isActiveTab = useIsActiveTab();
 const searchPhotos = ref([]);
 const searchLoading = ref(false);
 const searchActions = makePhotoActions(() => searchPhotos.value, loadSearch);
@@ -69,6 +71,7 @@ function onCtx(e, album) {
 }
 
 function onDataChanged() {
+  if (!isActiveTab()) return;
   if (state.view === "gallery") refresh();
 }
 
@@ -80,7 +83,10 @@ onMounted(() => {
 
 watch(
   () => state.q,
-  () => loadSearch()
+  () => {
+    if (!isActiveTab()) return;
+    loadSearch();
+  }
 );
 
 onUnmounted(() => window.removeEventListener("iib:data-changed", onDataChanged));

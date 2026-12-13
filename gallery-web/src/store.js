@@ -206,6 +206,7 @@ export function currentTabState() {
     mode: state.mode,
     albumOrder: state.albumOrder,
     searchScope: state.searchScope,
+    selection: [...state.selection],
     albumOrders: { ...state.albumOrders },
     filters: { ...state.filters },
   };
@@ -225,7 +226,7 @@ export function applyTabState(st) {
   state.albumOrder = st.albumOrder || Object.values(state.albumOrders)[0] || "taken";
   state.searchScope = st.searchScope || "";
   state.filters = { ...state.filters, ...(st.filters || {}) };
-  clearSelection();
+  state.selection = new Set(st.selection || []);
 }
 
 export function saveTabs() {
@@ -246,6 +247,7 @@ export function syncActiveTab() {
   const tab = state.tabs.find((t) => t.id === state.activeTabId);
   if (!tab) return;
   tab.state = currentTabState();
+  tab.data = { ...(tab.data || {}), photos: state.photos };
   tab.title = tabTitle(tab.state);
   saveTabs();
 }
@@ -256,11 +258,14 @@ export function initTabs() {
   try {
     const saved = JSON.parse(localStorage.getItem(TABS_KEY) || "null");
     if (saved && Array.isArray(saved.tabs) && saved.tabs.length) {
-      state.tabs = saved.tabs;
+      state.tabs = saved.tabs.map((t) => ({ ...t, mounted: false, data: {} }));
       state.activeTabId = saved.active && saved.tabs.some((t) => t.id === saved.active)
         ? saved.active
         : saved.tabs[0].id;
-      applyTabState(state.tabs.find((t) => t.id === state.activeTabId).state);
+      const active = state.tabs.find((t) => t.id === state.activeTabId);
+      active.mounted = true;
+      applyTabState(active.state);
+      state.photos = [];
       return;
     }
   } catch (e) {
@@ -268,7 +273,7 @@ export function initTabs() {
   }
   const id = Date.now();
   const st = currentTabState();
-  state.tabs = [{ id, title: tabTitle(st), state: st }];
+  state.tabs = [{ id, title: tabTitle(st), state: st, mounted: true, data: { photos: [] } }];
   state.activeTabId = id;
 }
 
@@ -277,17 +282,24 @@ export function newTab() {
   syncActiveTab();
   const id = Date.now();
   const st = currentTabState();
-  state.tabs.push({ id, title: tabTitle(st), state: st });
+  state.tabs.push({ id, title: tabTitle(st), state: st, mounted: true, data: { photos: [] } });
   state.activeTabId = id;
+  state.photos = [];
   saveTabs();
 }
 
 export function activateTab(id) {
   if (id === state.activeTabId) return;
   syncActiveTab();
-  state.activeTabId = id;
   const tab = state.tabs.find((t) => t.id === id);
-  if (tab) applyTabState(tab.state);
+  if (tab) {
+    tab.mounted = true;
+    state.activeTabId = id;
+    applyTabState(tab.state);
+    state.photos = tab.data?.photos || [];
+  } else {
+    state.activeTabId = id;
+  }
   saveTabs();
 }
 
@@ -295,8 +307,11 @@ export function closeTab(id) {
   if (state.tabs.length <= 1) return;
   state.tabs = state.tabs.filter((t) => t.id !== id);
   if (state.activeTabId === id) {
-    state.activeTabId = state.tabs[0].id;
-    applyTabState(state.tabs[0].state);
+    const next = state.tabs[0];
+    next.mounted = true;
+    state.activeTabId = next.id;
+    applyTabState(next.state);
+    state.photos = next.data?.photos || [];
   }
   saveTabs();
 }
@@ -310,9 +325,10 @@ export function navigate(patch = {}, opts = {}) {
     const st = { ...currentTabState(), ...patch };
     if (patch.filters) st.filters = { ...state.filters, ...patch.filters };
     const id = Date.now();
-    state.tabs.push({ id, title: tabTitle(st), state: st });
+    state.tabs.push({ id, title: tabTitle(st), state: st, mounted: true, data: { photos: [] } });
     state.activeTabId = id;
     applyTabState(st);
+    state.photos = [];
     saveTabs();
     return;
   }

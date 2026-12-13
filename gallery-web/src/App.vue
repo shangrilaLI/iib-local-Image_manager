@@ -10,35 +10,11 @@ import Wd14Dialog from "./components/Wd14Dialog.vue";
 import DialogHost from "./components/DialogHost.vue";
 import ContextMenu from "./components/ContextMenu.vue";
 import ToastHost from "./components/ToastHost.vue";
-import GalleryView from "./views/GalleryView.vue";
-import TimelineView from "./views/TimelineView.vue";
-import AlbumView from "./views/AlbumView.vue";
-import FoldersView from "./views/FoldersView.vue";
-import TagsView from "./views/TagsView.vue";
-import DupesView from "./views/DupesView.vue";
-import RecycleView from "./views/RecycleView.vue";
-import StatsView from "./views/StatsView.vue";
-import SettingsView from "./views/SettingsView.vue";
+import TabPane from "./components/TabPane.vue";
 import RuleEditor from "./components/RuleEditor.vue";
 import { bootstrap, closeCtx, currentTabState, loadAlbums, loadTags, navigate, openCtx, state, syncActiveTab, toast } from "./store";
 import { api } from "./api";
 
-const views = {
-  gallery: GalleryView,
-  timeline: TimelineView,
-  album: AlbumView,
-  folders: FoldersView,
-  tags: TagsView,
-  dupes: DupesView,
-  recycle: RecycleView,
-  stats: StatsView,
-  settings: SettingsView,
-};
-
-const currentView = computed(() => views[state.view] || GalleryView);
-const viewKey = computed(
-  () => `${state.view}|${state.albumId || ""}|${state.folderPath || ""}|${state.q || ""}|${state.refreshTick}`
-);
 
 let changesTimer = null;
 
@@ -167,7 +143,9 @@ watch(
       <ViewTabs />
       <TopBar />
       <div class="content" @contextmenu="onPageCtx">
-        <component :is="currentView" :key="viewKey" />
+        <template v-for="tab in state.tabs" :key="tab.id">
+        <TabPane v-if="tab.mounted" v-show="tab.id === state.activeTabId" :tab="tab" />
+      </template>
       </div>
     </div>
 

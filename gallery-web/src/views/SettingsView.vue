@@ -4,10 +4,12 @@ import { loadRoots, loadTags, state, toast, uiAlert, uiConfirm, uiForm, uiPrompt
 import { t } from "../i18n";
 import { api } from "../api";
 import { ALBUM_COLORS, humanSize } from "../utils";
+import { useIsActiveTab } from "../composables/tabContext";
 
 const settings = ref({});
 const SETTINGS_SECTION_KEY = "iib.settings.section";
 const SETTINGS_SCROLL_KEY = "iib.settings.scrollTop";
+const isActiveTab = useIsActiveTab();
 const activeSection = ref(localStorage.getItem(SETTINGS_SECTION_KEY) || "");
 const roots = ref([]);
 const cache = ref({ bytes: 0, files: 0, dir: "" });
@@ -416,7 +418,7 @@ let settingsScroller = null;
 let restoringSettings = false;
 
 function onSettingsScroll() {
-  if (restoringSettings || !settingsScroller) return;
+  if (!isActiveTab() || restoringSettings || !settingsScroller) return;
   localStorage.setItem(SETTINGS_SCROLL_KEY, String(settingsScroller.scrollTop));
 }
 
