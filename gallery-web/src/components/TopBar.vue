@@ -95,7 +95,57 @@ function submit(value) {
   q.value = text;
   remember(text);
   suggestOpen.value = false;
-  navigate({ view: "timeline", q: text, albumId: null, albumName: "" });
+
+  const filters = {
+    ...state.filters,
+    album_id: "",
+    album_recursive: 0,
+    album_scope: "",
+    dir: "",
+    dir_subtree: 0,
+  };
+  let scope = "全部图片";
+
+  if (!text) {
+    navigate({
+      view: "timeline",
+      q: "",
+      filters: {
+        ...filters,
+        album_id: "",
+        album_recursive: 0,
+        album_scope: "",
+        dir: "",
+        dir_subtree: 0,
+      },
+      albumId: null,
+      albumName: "",
+      searchScope: "",
+    });
+    return;
+  }
+
+  if (state.view === "gallery") {
+    filters.album_scope = "all";
+    scope = "全部相册";
+  } else if (state.view === "album" && state.albumId) {
+    filters.album_id = state.albumId;
+    filters.album_recursive = 1;
+    scope = `相册「${state.albumName || ""}」及子相册`;
+  } else if (state.view === "folders" && state.folderPath) {
+    filters.dir = state.folderPath;
+    filters.dir_subtree = 1;
+    scope = `文件夹「${state.folderPath.split(/[\\/]/).filter(Boolean).pop() || state.folderPath}」及子目录`;
+  }
+
+  navigate({
+    view: "timeline",
+    q: text,
+    filters,
+    albumId: null,
+    albumName: "",
+    searchScope: scope,
+  });
 }
 
 function setLayout(layout) {

@@ -11,6 +11,7 @@ export const state = reactive({
   layout: "timeline",
   mode: "album",
   albumOrder: "taken",
+  searchScope: "",
   albumOrders: { timeline: "taken", grid: "taken", masonry: "taken" },
   filters: {
     root: "",
@@ -204,6 +205,7 @@ export function currentTabState() {
     layout: state.layout,
     mode: state.mode,
     albumOrder: state.albumOrder,
+    searchScope: state.searchScope,
     albumOrders: { ...state.albumOrders },
     filters: { ...state.filters },
   };
@@ -221,6 +223,7 @@ export function applyTabState(st) {
   const ao = st.albumOrders || (st.albumOrder ? { timeline: st.albumOrder, grid: st.albumOrder, masonry: st.albumOrder } : null);
   if (ao) state.albumOrders = { ...state.albumOrders, ...ao };
   state.albumOrder = st.albumOrder || Object.values(state.albumOrders)[0] || "taken";
+  state.searchScope = st.searchScope || "";
   state.filters = { ...state.filters, ...(st.filters || {}) };
   clearSelection();
 }
@@ -303,7 +306,7 @@ export function navigate(patch = {}, opts = {}) {
   if (opts.newTab) {
     if (state.tabs.length >= 12) return toast("最多 12 个标签页");
     syncActiveTab();
-    if (patch.view && patch.q === undefined) patch = { ...patch, q: "" };
+    if (patch.view && patch.q === undefined) patch = { ...patch, q: "", searchScope: "" };
     const st = { ...currentTabState(), ...patch };
     if (patch.filters) st.filters = { ...state.filters, ...patch.filters };
     const id = Date.now();
@@ -313,7 +316,7 @@ export function navigate(patch = {}, opts = {}) {
     saveTabs();
     return;
   }
-  if (patch.view && patch.q === undefined) patch = { ...patch, q: "" };
+  if (patch.view && patch.q === undefined) patch = { ...patch, q: "", searchScope: "" };
   Object.assign(state, patch);
   if (patch.filters) state.filters = { ...state.filters, ...patch.filters };
   clearSelection();

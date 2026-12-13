@@ -343,7 +343,8 @@ def list_photos(
     min_stars: Optional[int] = None, hue: str = "", collapse: int = 0,
     cursor: str = "", limit: int = 100, sort: str = "taken_desc", dir: str = "",
     min_size: Optional[int] = None, max_size: Optional[int] = None,
-    offset: int = 0,
+    offset: int = 0, album_scope: str = "", album_recursive: int = 0,
+    dir_subtree: int = 0,
 ):
     conn = _conn()
     result = service.query_photos(conn, {
@@ -353,6 +354,8 @@ def list_photos(
         "min_stars": min_stars, "hue": hue, "collapse": collapse,
         "cursor": cursor, "limit": limit, "sort": sort, "dir": dir,
         "min_size": min_size, "max_size": max_size, "offset": offset,
+        "album_scope": album_scope, "album_recursive": album_recursive,
+        "dir_subtree": dir_subtree,
     })
     if result["items"]:
         _annotate_duplicates(conn, result["items"])

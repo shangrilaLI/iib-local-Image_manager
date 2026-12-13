@@ -57,6 +57,9 @@ function params(cursor = "") {
     camera: f.camera,
     tag: f.tag,
     album_id: f.album_id,
+    album_scope: f.album_scope || "",
+    album_recursive: f.album_recursive ? 1 : "",
+    dir_subtree: f.dir_subtree ? 1 : "",
     date_from: f.date_from,
     date_to: f.date_to,
     favorite: f.favorite ? 1 : "",
@@ -75,13 +78,15 @@ function params(cursor = "") {
 async function load() {
   loading.value = true;
   try {
-    const data = state.q
-      ? await api.search({ q: state.q, limit: 200 })
-      : await api.photos(params());
-    const result = state.q ? data.photos : data;
+    const result = await api.photos(params());
     state.photos = result.items || [];
-    searchAlbums.value = state.q ? data.albums || [] : [];
     nextCursor.value = result.next_cursor || null;
+    if (state.q) {
+      const searched = await api.search({ q: state.q, limit: 1 }).catch(() => null);
+      searchAlbums.value = searched ? searched.albums || [] : [];
+    } else {
+      searchAlbums.value = [];
+    }
   } catch (err) {
     toast(err.message);
   } finally {
@@ -95,15 +100,9 @@ async function loadMore() {
   if (!nextCursor.value || loadingMore.value) return;
   loadingMore.value = true;
   try {
-    if (state.q) {
-      const data = await api.search({ q: state.q, limit: 200, cursor: nextCursor.value });
-      state.photos = [...state.photos, ...(data.photos.items || [])];
-      nextCursor.value = data.photos.next_cursor || null;
-    } else {
-      const data = await api.photos(params(nextCursor.value));
-      state.photos = [...state.photos, ...(data.items || [])];
-      nextCursor.value = data.next_cursor || null;
-    }
+    const data = await api.photos(params(nextCursor.value));
+    state.photos = [...state.photos, ...(data.items || [])];
+    nextCursor.value = data.next_cursor || null;
   } catch (err) {
     toast(err.message);
   } finally {
@@ -279,6 +278,7 @@ function applySizePreset(value) {
 function clearFilters() {
   Object.keys(state.filters).forEach((k) => {
     state.filters[k] = k === "min_stars" ? 0 : k === "favorite" ? false : "";
+  state.searchScope = "";
   });
 }
 
@@ -328,6 +328,7 @@ watch(
       <span class="meta">
         {{ state.q ? `“${state.q}” · ` : "" }}{{ state.photos.length }} 张
         <template v-if="state.filters.root"> · 来源：{{ state.filters.root }}</template>
+        <template v-if="state.searchScope"> · 范围：{{ state.searchScope }}</template>
       </span>
       <div class="acts"><button class="btn" @click="scanNow">扫描新图片</button></div>
     </div>

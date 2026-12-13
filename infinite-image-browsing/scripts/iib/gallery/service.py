@@ -123,6 +123,21 @@ def _table_exists(conn, name: str) -> bool:
         return False
 
 
+def _album_subtree_ids(conn, album_id: int):
+    try:
+        rows = conn.execute(
+            """WITH RECURSIVE sub(id) AS (
+                   SELECT id FROM album WHERE id = ?
+                   UNION ALL
+                   SELECT a.id FROM album a JOIN sub s ON a.parent_id = s.id
+               ) SELECT id FROM sub""",
+            (int(album_id),),
+        ).fetchall()
+        return [int(r[0]) for r in rows]
+    except Exception:  # noqa: BLE001
+        return [int(album_id)]
+
+
 def query_photos(conn, params: Dict[str, Any]) -> Dict:
     where, args = [], []
     q = (params.get("q") or "").strip()
@@ -146,9 +161,18 @@ def query_photos(conn, params: Dict[str, Any]) -> Dict:
             where.append("i.id IN (SELECT rowid FROM image_fts WHERE image_fts MATCH ?)")
             args.append(_fts_query(q))
 
-    if params.get("album_id"):
-        where.append("i.id IN (SELECT image_id FROM album_image WHERE album_id = ?)")
-        args.append(int(params["album_id"]))
+    if params.get("album_scope") == "all":
+        where.append("i.id IN (SELECT image_id FROM album_image)")
+    elif params.get("album_id"):
+        album_ids = [int(params["album_id"])]
+        if str(params.get("album_recursive", "")).lower() in ("1", "true", "yes"):
+            album_ids = _album_subtree_ids(conn, album_ids[0])
+        where.append(
+            "i.id IN (SELECT image_id FROM album_image WHERE album_id IN ("
+            + ",".join("?" * len(album_ids))
+            + "))"
+        )
+        args.extend(album_ids)
     if params.get("tag"):
         where.append("i.id IN (SELECT it.image_id FROM image_tag it JOIN tag t ON t.id=it.tag_id WHERE t.name = ?)")
         args.append(params["tag"])
@@ -157,9 +181,13 @@ def query_photos(conn, params: Dict[str, Any]) -> Dict:
         args.append(_like_prefix(params["root"].rstrip("\\/") + os.sep))
     if params.get("dir"):
         base = os.path.normpath(params["dir"]).rstrip("\\/") + os.sep
-        where.append("i.path LIKE ? ESCAPE '\\' AND instr(substr(i.path, ?), '\\') = 0")
-        args.append(_like_prefix(base))
-        args.append(len(base) + 1)
+        if str(params.get("dir_subtree", "")).lower() in ("1", "true", "yes"):
+            where.append("i.path LIKE ? ESCAPE '\\'")
+            args.append(_like_prefix(base))
+        else:
+            where.append("i.path LIKE ? ESCAPE '\\' AND instr(substr(i.path, ?), '\\') = 0")
+            args.append(_like_prefix(base))
+            args.append(len(base) + 1)
     if params.get("camera"):
         where.append("(m.camera_model LIKE ? OR m.camera_make LIKE ?)")
         args.extend([f"%{params['camera']}%"] * 2)

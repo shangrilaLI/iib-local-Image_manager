@@ -7,6 +7,7 @@ import { ALBUM_COLORS, humanSize } from "../utils";
 
 const settings = ref({});
 const SETTINGS_SECTION_KEY = "iib.settings.section";
+const SETTINGS_SCROLL_KEY = "iib.settings.scrollTop";
 const activeSection = ref(localStorage.getItem(SETTINGS_SECTION_KEY) || "");
 const roots = ref([]);
 const cache = ref({ bytes: 0, files: 0, dir: "" });
@@ -411,15 +412,37 @@ const sections = computed(() => {
     .filter((s) => s.rows.length || !q);
 });
 
+let settingsScroller = null;
+let restoringSettings = false;
+
+function onSettingsScroll() {
+  if (restoringSettings || !settingsScroller) return;
+  localStorage.setItem(SETTINGS_SCROLL_KEY, String(settingsScroller.scrollTop));
+}
+
 onMounted(async () => {
   await load();
   await nextTick();
+  settingsScroller = document.querySelector(".content");
+  if (!settingsScroller) return;
+  settingsScroller.addEventListener("scroll", onSettingsScroll, { passive: true });
+
+  const savedTop = Number(localStorage.getItem(SETTINGS_SCROLL_KEY) || 0);
   const last = localStorage.getItem(SETTINGS_SECTION_KEY);
-  if (last && document.getElementById("sec-" + last)) gotoSection(last, false);
+  restoringSettings = true;
+  if (savedTop > 0) {
+    settingsScroller.scrollTop = savedTop;
+  } else if (last && document.getElementById("sec-" + last)) {
+    gotoSection(last, false);
+  }
+  setTimeout(() => {
+    restoringSettings = false;
+  }, 60);
 });
 onUnmounted(() => {
   if (aiTimer) clearInterval(aiTimer);
   if (scanTimer) clearInterval(scanTimer);
+  if (settingsScroller) settingsScroller.removeEventListener("scroll", onSettingsScroll);
 });
 </script>
 
