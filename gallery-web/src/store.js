@@ -246,7 +246,8 @@ export function saveTabs() {
 export function syncActiveTab() {
   const tab = state.tabs.find((t) => t.id === state.activeTabId);
   if (!tab) return;
-  tab.state = currentTabState();
+  const scrollTop = Number(tab.state?.scrollTop) || 0;
+  tab.state = { ...currentTabState(), scrollTop };
   tab.data = { ...(tab.data || {}), photos: state.photos };
   tab.title = tabTitle(tab.state);
   saveTabs();
