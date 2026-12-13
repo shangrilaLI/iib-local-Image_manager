@@ -396,6 +396,14 @@ const sections = computed(() => {
       ],
     },
     {
+      title: "详情页",
+      rows: [
+        { label: "缩放下限", desc: "详情页滚轮缩到最小（%）", type: "range", key: "zoomMin", min: 50, max: 400 },
+        { label: "缩放上限", desc: "详情页滚轮放到最大（%）", type: "range", key: "zoomMax", min: 150, max: 800 },
+        { label: "点击图片切换下一张", desc: "关闭后点击图片不翻页，避免缩放时误触", type: "switch", key: "clickToNext" },
+      ],
+    },
+    {
       title: "重复与相似",
       rows: [
         { label: "相似图阈值", desc: "pHash 汉明距离，越小越严格（默认 8）", type: "range", key: "similarThreshold", min: 0, max: 20 },

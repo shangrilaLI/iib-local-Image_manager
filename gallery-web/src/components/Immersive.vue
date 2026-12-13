@@ -10,6 +10,11 @@ const tagMeta = computed(() => Object.fromEntries((state.tags || []).map((t) => 
 const detail = ref(null);
 const rawMode = ref(false);
 const zoom = ref(1);
+const zoomBounds = computed(() => {
+  const a = Number(state.settings.zoomMin) || 100;
+  const b = Number(state.settings.zoomMax) || 500;
+  return [Math.max(0.25, Math.min(a, b) / 100), Math.max(Math.max(a, b) / 100, 0.5)];
+});
 const imgSrc = computed(() => {
   if (!current.value) return "";
   const base = fileUrl(current.value.id);
@@ -146,15 +151,16 @@ async function similar() {
 function onWheel(e) {
   if (!current.value || current.value.is_video) return;
   const factor = e.deltaY < 0 ? 1.12 : 0.89;
-  zoom.value = Math.min(5, Math.max(0.5, zoom.value * factor));
+  const [min, max] = zoomBounds.value;
+  zoom.value = Math.min(max, Math.max(min, zoom.value * factor));
 }
 
 function onImageClick() {
-  if (zoom.value > 1) {
+  if (zoom.value !== 1) {
     zoom.value = 1;
     return;
   }
-  step(1);
+  if (state.settings.clickToNext !== false) step(1);
 }
 
 function onKey(e) {
