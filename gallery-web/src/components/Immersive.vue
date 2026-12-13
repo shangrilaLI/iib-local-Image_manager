@@ -14,8 +14,10 @@ const panX = ref(0);
 const panY = ref(0);
 const dragging = ref(false);
 const dragged = ref(false);
-const dragStart = ref({ x: 0, y: 0, px: 0, py: 0 });
+let dragStart = { x: 0, y: 0, px: 0, py: 0 };
 const stageEl = ref(null);
+const panEl = ref(null);
+const baseDims = ref(null);
 const imgEl = ref(null);
 const zoomBounds = computed(() => {
   const a = Number(state.settings.zoomMin) || 100;
@@ -162,7 +164,7 @@ function measure() {
   const baseW = img.offsetWidth;
   const baseH = img.offsetHeight;
   if (!baseW || !baseH) return null;
-  return {
+  baseDims.value = {
     baseW,
     baseH,
     areaW: area.clientWidth,
@@ -170,10 +172,15 @@ function measure() {
     offsetX: img.offsetLeft + baseW / 2 - area.clientWidth / 2,
     offsetY: img.offsetTop + baseH / 2 - area.clientHeight / 2,
   };
+  return baseDims.value;
+}
+
+function dims() {
+  return baseDims.value || measure();
 }
 
 function clampPan() {
-  const d = measure();
+  const d = dims();
   if (!d) return;
   const maxX = Math.max(0, (d.baseW * zoom.value - d.areaW) / 2);
   const maxY = Math.max(0, (d.baseH * zoom.value - d.areaH) / 2);
@@ -181,15 +188,29 @@ function clampPan() {
   panY.value = Math.max(-maxY - d.offsetY, Math.min(maxY - d.offsetY, panY.value));
 }
 
+function applyPan() {
+  if (panEl.value) {
+    panEl.value.style.transform = `translate3d(${panX.value}px, ${panY.value}px, 0)`;
+  }
+}
+
 function resetView() {
   zoom.value = 1;
   panX.value = 0;
   panY.value = 0;
+  applyPan();
+}
+
+function onImageLoad() {
+  baseDims.value = null;
+  measure();
+  if (zoom.value > 1) clampPan();
+  applyPan();
 }
 
 function onWheel(e) {
   if (!current.value || current.value.is_video) return;
-  const d = measure();
+  const d = dims();
   if (!d) return;
   const rect = stageEl.value.getBoundingClientRect();
   const point = {
@@ -197,7 +218,9 @@ function onWheel(e) {
     y: e.clientY - rect.top - d.areaH / 2,
   };
   const [min, max] = zoomBounds.value;
-  const step = Math.max(-0.5, Math.min(0.5, e.deltaY * 0.003));
+  const px =
+    e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * d.areaH : e.deltaY;
+  const step = Math.max(-0.5, Math.min(0.5, px * 0.003));
   const factor = Math.exp(-step);
   const next = Math.max(min, Math.min(max, zoom.value * factor));
   const k = next / zoom.value;
@@ -212,37 +235,37 @@ function onWheel(e) {
     panY.value = qy - (qy - panY.value) * k;
     clampPan();
   }
+  applyPan();
 }
 
 function onPointerDown(e) {
   if (e.button !== 0 || zoom.value <= 1) return;
+  e.preventDefault();
+  e.stopPropagation();
   dragging.value = true;
   dragged.value = false;
-  dragStart.value = {
-    x: e.clientX,
-    y: e.clientY,
-    px: panX.value,
-    py: panY.value,
-  };
-  e.currentTarget.setPointerCapture?.(e.pointerId);
-  e.preventDefault();
+  dragStart = { x: e.clientX - panX.value, y: e.clientY - panY.value };
+  window.addEventListener("pointermove", onPointerMove);
+  window.addEventListener("pointerup", onPointerUp);
 }
 
 function onPointerMove(e) {
   if (!dragging.value) return;
-  const dx = e.clientX - dragStart.value.x;
-  const dy = e.clientY - dragStart.value.y;
-  if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragged.value = true;
-  panX.value = dragStart.value.px + dx;
-  panY.value = dragStart.value.py + dy;
-  clampPan();
-  e.preventDefault();
+  const nx = e.clientX - dragStart.x;
+  const ny = e.clientY - dragStart.y;
+  if (Math.abs(nx - panX.value) > 3 || Math.abs(ny - panY.value) > 3) dragged.value = true;
+  panX.value = nx;
+  panY.value = ny;
+  applyPan();
 }
 
-function onPointerUp(e) {
+function onPointerUp() {
   if (!dragging.value) return;
   dragging.value = false;
-  e.currentTarget.releasePointerCapture?.(e.pointerId);
+  window.removeEventListener("pointermove", onPointerMove);
+  window.removeEventListener("pointerup", onPointerUp);
+  clampPan();
+  applyPan();
 }
 
 function onImageClick() {
@@ -279,16 +302,35 @@ function onKey(e) {
 
 watch(() => state.detail.open, (open) => {
   resetView();
+  baseDims.value = null;
   if (open) loadDetail();
 });
 watch(() => state.detail.index, () => {
   rawMode.value = false;
   resetView();
+  baseDims.value = null;
   if (state.detail.open) loadDetail();
 });
 
-onMounted(() => document.addEventListener("keydown", onKey));
-onUnmounted(() => document.removeEventListener("keydown", onKey));
+function onResize() {
+  baseDims.value = null;
+  if (state.detail.open) {
+    measure();
+    if (zoom.value > 1) clampPan();
+    applyPan();
+  }
+}
+
+onMounted(() => {
+  document.addEventListener("keydown", onKey);
+  window.addEventListener("resize", onResize);
+});
+onUnmounted(() => {
+  document.removeEventListener("keydown", onKey);
+  window.removeEventListener("resize", onResize);
+  window.removeEventListener("pointermove", onPointerMove);
+  window.removeEventListener("pointerup", onPointerUp);
+});
 </script>
 
 <template>
@@ -302,26 +344,25 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
         autoplay
         :style="{ maxWidth: '100%', maxHeight: 'calc(100vh - 36px)', objectFit: fillMode }"
       ></video>
-      <img
-        v-else
-        ref="imgEl"
-        :src="imgSrc"
-        :alt="current.name"
-        draggable="false"
-        :style="{
-          objectFit: fillMode,
-          transform: `translate3d(${panX}px, ${panY}px, 0) scale3d(${zoom}, ${zoom}, 1)`,
-          cursor: zoom > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in',
-          touchAction: zoom > 1 ? 'none' : 'auto',
-        }"
-        @click="onImageClick"
-        @wheel.prevent="onWheel"
-        @pointerdown="onPointerDown"
-        @pointermove="onPointerMove"
-        @pointerup="onPointerUp"
-        @pointercancel="onPointerUp"
-        @dragstart.prevent
-      />
+      <div v-else ref="panEl" class="img-pan">
+        <img
+          ref="imgEl"
+          :src="imgSrc"
+          :alt="current.name"
+          draggable="false"
+          :style="{
+            objectFit: fillMode,
+            transform: `scale3d(${zoom}, ${zoom}, 1)`,
+            cursor: zoom > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in',
+            touchAction: zoom > 1 ? 'none' : 'auto',
+          }"
+          @click="onImageClick"
+          @wheel.prevent="onWheel"
+          @pointerdown="onPointerDown"
+          @load="onImageLoad"
+          @dragstart.prevent
+        />
+      </div>
       <span v-if="zoom !== 1" class="zoom-badge">{{ Math.round(zoom * 100) }}%</span>
       <div class="float-actions">
         <button class="fbtn" :class="{ on: current.favorite }" title="收藏 L" @click="toggleFav">{{ current.favorite ? "♥" : "♡" }}</button>
