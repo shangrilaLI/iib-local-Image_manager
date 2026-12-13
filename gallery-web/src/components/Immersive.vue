@@ -9,6 +9,7 @@ const current = computed(() => state.detail.items[state.detail.index] || null);
 const tagMeta = computed(() => Object.fromEntries((state.tags || []).map((t) => [t.name, t])));
 const detail = ref(null);
 const rawMode = ref(false);
+const zoom = ref(1);
 const imgSrc = computed(() => {
   if (!current.value) return "";
   const base = fileUrl(current.value.id);
@@ -125,14 +126,30 @@ async function recycle() {
 }
 async function similar() {
   const p = current.value;
-  const data = await api.similar(p.id);
-  if (!data.items || !data.items.length) return toast("没有相似图片");
-  state.detail = { open: true, index: 0, items: data.items };
+  if (!p) return;
+  try {
+    const data = await api.similar(p.id);
+    const items = (data.items || []).filter((x) => Number(x.id) !== Number(p.id));
+    if (!items.length) return toast("没有相似图片");
+    state.detail = { open: true, index: 0, items };
+    await loadDetail();
+  } catch (err) {
+    toast(err.message || "相似检索失败");
+  }
 }
 
-function copyPath() {
-  navigator.clipboard?.writeText(current.value.path);
-  toast("路径已复制");
+function onWheel(e) {
+  if (!current.value || current.value.is_video) return;
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  zoom.value = Math.min(5, Math.max(0.5, zoom.value * factor));
+}
+
+function onImageClick() {
+  if (zoom.value > 1) {
+    zoom.value = 1;
+    return;
+  }
+  step(1);
 }
 
 function onKey(e) {
@@ -155,9 +172,13 @@ function onKey(e) {
   }
 }
 
-watch(() => state.detail.open, (open) => open && loadDetail());
+watch(() => state.detail.open, (open) => {
+  zoom.value = 1;
+  if (open) loadDetail();
+});
 watch(() => state.detail.index, () => {
   rawMode.value = false;
+  zoom.value = 1;
   if (state.detail.open) loadDetail();
 });
 
@@ -176,7 +197,15 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
         autoplay
         :style="{ maxWidth: '100%', maxHeight: 'calc(100vh - 36px)', objectFit: fillMode }"
       ></video>
-      <img v-else :src="imgSrc" :alt="current.name" :style="{ objectFit: fillMode }" @click="step(1)" />
+      <img
+        v-else
+        :src="imgSrc"
+        :alt="current.name"
+        :style="{ objectFit: fillMode, transform: `scale(${zoom})`, cursor: zoom > 1 ? 'zoom-out' : 'zoom-in' }"
+        @click="onImageClick"
+        @wheel.prevent="onWheel"
+      />
+      <span v-if="zoom !== 1" class="zoom-badge">{{ Math.round(zoom * 100) }}%</span>
       <div class="float-actions">
         <button class="fbtn" :class="{ on: current.favorite }" title="收藏 L" @click="toggleFav">{{ current.favorite ? "♥" : "♡" }}</button>
         <button class="fbtn" title="星级" @click="cycleStars">★</button>
@@ -187,6 +216,7 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
     </div>
 
     <aside v-if="current" class="info">
+      <div class="info-scroll">
       <h3>{{ current.name }}</h3>
       <div class="sub2">
         {{ (current.taken_at || current.date || "").replace("T", " ") }} ·
@@ -228,25 +258,28 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
         <span v-if="!(current.tags || []).length" class="tag" style="opacity: 0.6">无标签</span>
       </div>
 
-      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
-        <button class="btn" @click="toggleFav">{{ current.favorite ? "♥ 已收藏" : "♡ 收藏" }}</button>
-        <button class="btn" @click="cycleStars">★ {{ current.stars || 0 }}</button>
-        <button class="btn" @click="editTags">✎ 标签</button>
-        <button class="btn" @click="runWd14(current)">🏷 WD14</button>
-        <button class="btn" @click="addToAlbum">＋ 入册</button>
-        <button class="btn" @click="similar">≈ 相似</button>
       </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px">
-        <button class="btn" @click="copyPath">⧉ 复制</button>
-        <button class="btn" @click="api.reveal(current.path)">▭ 打开路径</button>
-        <button
-          v-if="!current.is_video"
-          class="btn"
-          @click="rawMode = !rawMode; toast(rawMode ? '已切换到原图' : '已切回预览图')"
-        >⤓ {{ rawMode ? "预览图" : "原图" }}</button>
-        <button class="btn danger" @click="recycle">♻ 删除</button>
-        <button class="btn" @click="openTiktok">▶ 抖音模式</button>
-        <button class="btn" @click="close">✕ 关闭</button>
+
+      <div class="info-actions">
+        <div class="act-row">
+          <button class="btn act-fav" @click="toggleFav">{{ current.favorite ? "♥ 已收藏" : "♡ 收藏" }}</button>
+          <button class="btn act-star" @click="cycleStars">★ {{ current.stars || 0 }}</button>
+          <button class="btn act-tag" @click="editTags">✎ 标签</button>
+          <button class="btn act-ai" @click="runWd14(current)">🏷 WD14</button>
+          <button class="btn act-album" @click="addToAlbum">＋ 入册</button>
+          <button class="btn act-similar" @click="similar">≈ 相似</button>
+        </div>
+        <div class="act-row">
+          <button class="btn act-reveal" @click="api.reveal(current.path)">▭ 打开路径</button>
+          <button
+            v-if="!current.is_video"
+            class="btn act-raw"
+            @click="rawMode = !rawMode; zoom = 1; toast(rawMode ? '已切换到原图' : '已切回预览图')"
+          >⤓ {{ rawMode ? "预览图" : "原图" }}</button>
+          <button class="btn danger act-delete" @click="recycle">♻ 删除</button>
+          <button class="btn act-tiktok" @click="openTiktok">▶ 抖音模式</button>
+          <button class="btn act-close" @click="close">✕ 关闭</button>
+        </div>
       </div>
     </aside>
   </div>

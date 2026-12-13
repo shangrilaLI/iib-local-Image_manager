@@ -857,3 +857,31 @@ mark{background:rgba(245,185,66,.26);color:#ffd48a;padding:0 1px;border-radius:3
 .sp-row .sselect{height:28px}
 .sp-color{width:34px;height:26px;padding:2px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer}
 .sp-note{font-size:12px;color:var(--dim);padding:6px 0}
+
+/* 图片详情：滚动布局 + 底部操作栏 + 缩放 */
+.immersive .info{display:flex;flex-direction:column;padding:0;overflow:hidden;gap:0;min-height:0}
+.immersive .info-scroll{flex:1;min-height:0;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.info-actions{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;padding:12px 14px 16px;border-top:1px solid var(--line);background:var(--panel)}
+.act-row{display:flex;flex-wrap:wrap;gap:8px}
+.info-actions .btn{flex:1 1 calc(33.333% - 8px);min-width:84px;justify-content:center;border-color:transparent;background:var(--panel-2)}
+.info-actions .btn:hover{filter:brightness(1.12)}
+.info-actions .act-fav{color:#ff6b81;background:rgba(255,107,129,.12)}
+.info-actions .act-star{color:#f5b942;background:rgba(245,185,66,.12)}
+.info-actions .act-tag{color:#6ea8ff;background:rgba(110,168,255,.12)}
+.info-actions .act-ai{color:#b47cff;background:rgba(180,124,255,.12)}
+.info-actions .act-album{color:#6ad39a;background:rgba(106,211,154,.12)}
+.info-actions .act-similar{color:#3fb3b3;background:rgba(63,179,179,.12)}
+.info-actions .act-reveal{color:#9aa7b8;background:rgba(154,167,184,.12)}
+.info-actions .act-raw{color:#e8a35a;background:rgba(232,163,90,.12)}
+.info-actions .act-delete{color:#ff6b7a;background:rgba(255,107,122,.12)}
+.info-actions .act-tiktok{color:#ff8a4d;background:rgba(255,138,77,.14)}
+.info-actions .act-close{color:#9aa7b8;background:rgba(154,167,184,.10)}
+.stage{overflow:hidden}
+.stage img{transition:transform .12s ease;will-change:transform}
+.zoom-badge{position:absolute;left:16px;bottom:16px;padding:4px 9px;border-radius:7px;background:rgba(8,10,14,.65);border:1px solid rgba(255,255,255,.16);color:#e6ecf5;font-size:12px;z-index:4;pointer-events:none}
+[data-theme="light"] .info-actions{background:var(--panel)}
+[data-theme="light"] .zoom-badge{background:rgba(255,255,255,.9);border-color:var(--line);color:var(--text)}
+@media (max-width:900px){
+  .info-actions{padding:10px 12px 14px}
+  .info-actions .btn{flex:1 1 calc(50% - 8px);min-width:0}
+}
