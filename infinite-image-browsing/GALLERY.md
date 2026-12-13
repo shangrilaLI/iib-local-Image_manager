@@ -155,7 +155,7 @@ Vue 源码在仓库根的 `gallery-web/`：`npm install && npm run build`，产�
 ## 快速开始
 
 ```powershell
-cd D:\workspaces\IIB改造本地图片管理器\infinite-image-browsing
+cd D:\projects\iib-local-Image_manager\infinite-image-browsing
 .\.venv\Scripts\Activate.ps1
 python app.py --port 8000
 ```
