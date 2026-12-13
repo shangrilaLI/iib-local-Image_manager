@@ -122,16 +122,7 @@ export function makePhotoActions(getPhotos, reload) {
           }]
         : []),
       "-",
-      {
-        label: "重命名…",
-        run: async () => {
-          const name = await uiPrompt("重命名文件", p.name, "文件名");
-          if (!name || name === p.name) return;
-          await api.rename({ id: p.id, name });
-          toast("已重命名");
-          await reload();
-        },
-      },
+      { label: "打开所在文件夹", run: () => api.reveal(p.path) },
       {
         label: state.view === "album" && state.albumId ? "移动到相册…" : "移动到…",
         run: async () => {
@@ -162,7 +153,16 @@ export function makePhotoActions(getPhotos, reload) {
         },
       },
       { label: "复制路径", run: () => navigator.clipboard?.writeText(p.path) },
-      { label: "打开所在文件夹", run: () => api.reveal(p.path) },
+      {
+        label: "重命名…",
+        run: async () => {
+          const name = await uiPrompt("重命名文件", p.name, "文件名");
+          if (!name || name === p.name) return;
+          await api.rename({ id: p.id, name });
+          toast("已重命名");
+          await reload();
+        },
+      },
       "-",
       {
         label: "移到回收站",
