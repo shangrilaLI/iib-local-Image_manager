@@ -27,6 +27,10 @@ const order = computed({
 });
 const actions = makePhotoActions(() => photos.value, load);
 const isActiveTab = useIsActiveTab();
+let loadedKey = "";
+function albumKey() {
+  return `${state.albumId}|${state.q}`;
+}
 const thumbSize = computed(() => (String(state.settings.thumb || "256") === "512" ? 512 : 256));
 const gridStyle = computed(() => ({
   gridTemplateColumns: `repeat(auto-fill, minmax(${Number(state.settings.density) || 190}px, 1fr))`,
@@ -34,18 +38,12 @@ const gridStyle = computed(() => ({
 const dragCtx = ref(null);
 
 watch(
-  () => state.layout,
-  () => {
-    if (!isActiveTab()) return;
-    if (state.albumId) load();
-  }
-);
-
-watch(
   () => state.q,
   () => {
     if (!isActiveTab()) return;
-    if (state.albumId) load();
+    if (!state.albumId) return;
+    if (loadedKey === albumKey()) return;
+    load();
   }
 );
 
@@ -132,6 +130,7 @@ async function load() {
     }
     photos.value = data.items || [];
     state.photos = photos.value;
+    loadedKey = albumKey();
   } catch (err) {
     toast(err.message);
   } finally {

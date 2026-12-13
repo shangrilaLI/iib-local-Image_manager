@@ -29,6 +29,10 @@ const showDuplicates = ref(null);
 const searchAlbums = ref([]);
 const sort = ref(state.sort || "taken_desc");
 const isActiveTab = useIsActiveTab();
+let loadedKey = "";
+function queryKey() {
+  return JSON.stringify({ q: state.q, f: state.filters, sort: sort.value });
+}
 
 const formats = ["JPEG", "PNG", "HEIC", "TIFF", "WEBP", "AVIF", "GIF", "BMP", "JXL", "RAW", "MP4", "MOV", "WEBM", "MKV"];
 
@@ -83,6 +87,7 @@ async function load() {
     const result = await api.photos(params());
     state.photos = result.items || [];
     nextCursor.value = result.next_cursor || null;
+    loadedKey = queryKey();
     if (state.q) {
       const searched = await api.search({ q: state.q, limit: 1 }).catch(() => null);
       searchAlbums.value = searched ? searched.albums || [] : [];
@@ -319,7 +324,9 @@ watch(
   () => [state.view, state.q, state.filters, sort.value],
   () => {
     if (!isActiveTab()) return;
-    if (state.view === "timeline") load();
+    if (state.view !== "timeline") return;
+    if (loadedKey === queryKey()) return;
+    load();
   },
   { deep: true }
 );

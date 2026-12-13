@@ -17,6 +17,10 @@ const loadingMore = ref(false);
 const parent = ref(null);
 const actions = makePhotoActions(() => photos.value, load);
 const isActiveTab = useIsActiveTab();
+let loadedKey = "";
+function folderKey() {
+  return `${path.value}|${state.q}`;
+}
 
 const path = computed(() => state.folderPath || "");
 const crumbs = computed(() => {
@@ -46,10 +50,12 @@ async function load() {
       photos.value = photosData.items || [];
       photosTotal.value = photos.value.length;
       state.photos = photos.value;
+      loadedKey = folderKey();
     } else if (path.value) {
       const photosData = await api.photos({ dir: path.value, limit: 200, offset: 0, sort: "name_asc" });
       photos.value = photosData.items || [];
       state.photos = photos.value;
+      loadedKey = folderKey();
     } else {
       photos.value = [];
       photosCursor.value = "";
@@ -118,6 +124,7 @@ watch(
   () => state.q,
   () => {
     if (!isActiveTab()) return;
+    if (loadedKey === folderKey()) return;
     load();
   }
 );

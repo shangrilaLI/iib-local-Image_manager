@@ -14,6 +14,7 @@ const query = ref("");
 const type = ref("all");
 const loading = ref(true);
 const isActiveTab = useIsActiveTab();
+let loadedQ = "";
 const searchPhotos = ref([]);
 const searchLoading = ref(false);
 const searchActions = makePhotoActions(() => searchPhotos.value, loadSearch);
@@ -36,6 +37,7 @@ async function loadSearch() {
     });
     searchPhotos.value = data.items || [];
     state.photos = searchPhotos.value;
+    loadedQ = state.q;
   } catch (err) {
     toast(err.message);
   } finally {
@@ -85,6 +87,7 @@ watch(
   () => state.q,
   () => {
     if (!isActiveTab()) return;
+    if (loadedQ === state.q) return;
     loadSearch();
   }
 );
