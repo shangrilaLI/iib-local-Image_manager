@@ -97,10 +97,11 @@ function submit(value) {
   suggestOpen.value = false;
 
   const photoViews = ["timeline", "album", "folders", "gallery"];
+  const inPlaceViews = [...photoViews, "tags", "dupes", "recycle"];
   if (!text) {
     state.q = "";
     state.searchScope = "";
-    if (!photoViews.includes(state.view)) navigate({ view: "timeline", q: "", searchScope: "" });
+    if (!inPlaceViews.includes(state.view)) navigate({ view: "timeline", q: "", searchScope: "" });
     return;
   }
 
@@ -113,10 +114,13 @@ function submit(value) {
     scope = `文件夹「${state.folderPath.split(/[\\/]/).filter(Boolean).pop() || state.folderPath}」及子目录`;
   }
 
-  if (!photoViews.includes(state.view)) {
+  if (!inPlaceViews.includes(state.view)) {
     navigate({ view: "timeline", q: text, searchScope: scope });
     return;
   }
+  if (state.view === "tags") scope = "标签";
+  else if (state.view === "dupes") scope = "重复图";
+  else if (state.view === "recycle") scope = "回收站";
 
   // 留在当前视图：由 AlbumView / FoldersView / GalleryView / TimelineView 各自监听 state.q
   state.searchScope = scope;

@@ -143,6 +143,13 @@ function onKeydown(e) {
             </span>
             <div class="ip-grid">
               <button
+                type="button"
+                class="ip"
+                :class="{ on: !values[f.key] }"
+                :style="{ color: values.color || 'inherit' }"
+                @click="values[f.key] = ''"
+              >无</button>
+              <button
                 v-for="ic in ICON_CHOICES"
                 :key="ic"
                 type="button"

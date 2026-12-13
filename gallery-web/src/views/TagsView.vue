@@ -12,9 +12,17 @@ const typeLabel = (type) => TYPE_LABEL[type] || type;
 
 const groups = computed(() => {
   const map = {};
-  state.tags.forEach((t) => {
-    (map[t.type] = map[t.type] || []).push(t);
-  });
+  const q = (state.q || "").trim().toLowerCase();
+  state.tags
+    .filter(
+      (t) =>
+        !q ||
+        t.name.toLowerCase().includes(q) ||
+        typeLabel(t.type).toLowerCase().includes(q)
+    )
+    .forEach((t) => {
+      (map[t.type] = map[t.type] || []).push(t);
+    });
   return map;
 });
 
@@ -41,14 +49,16 @@ async function preset() {
 }
 
 async function editTag(t) {
-  const form = await uiForm("编辑标签", [
-    { key: "new_name", label: "名称", value: t.name, placeholder: "改成已有名字＝合并" },
-    { key: "color", label: "颜色", type: "color", value: t.color || "#4c9aff", options: ALBUM_COLORS },
-    { key: "icon", label: "图标", type: "icon", value: t.icon || "▢" },
-  ]);
+  const fields = [];
+  if (t.type === "custom") {
+    fields.push({ key: "new_name", label: "名称", value: t.name, placeholder: "改成已有名字＝合并" });
+  }
+  fields.push({ key: "color", label: "颜色", type: "color", value: t.color || "#4c9aff", options: ALBUM_COLORS });
+  fields.push({ key: "icon", label: "图标", type: "icon", value: t.icon || "" });
+  const form = await uiForm(t.type === "custom" ? "编辑标签" : "编辑标签样式", fields);
   if (!form) return;
   await api.updateTag(t.name, {
-    new_name: form.new_name || t.name,
+    new_name: t.type === "custom" ? form.new_name || t.name : t.name,
     color: form.color,
     icon: form.icon,
   });
@@ -79,7 +89,7 @@ onMounted(load);
   <div>
     <div class="view-head">
       <h1>{{ t('title.tags', state.lang) }}</h1>
-      <span class="meta">{{ state.tags.length }} 个 · 点 ✎ 可改名/合并/改色/换图标</span>
+      <span class="meta">{{ state.tags.length }} 个<template v-if="state.q"> · 搜索“{{ state.q }}”</template> · 点 ✎ 可编辑样式<template v-if="!state.q || groups.custom">；自定义标签可改名/合并</template></span>
       <div class="acts">
         <button class="btn" @click="preset">添加常用标签</button>
         <button class="btn primary" @click="newTag">＋ 新建标签</button>
@@ -87,7 +97,7 @@ onMounted(load);
     </div>
 
     <div v-if="loading" class="empty">加载中…</div>
-    <div v-else-if="!state.tags.length" class="empty">还没有标签</div>
+    <div v-else-if="!Object.keys(groups).length" class="empty">{{ state.q ? `没有匹配“${state.q}”的标签` : "还没有标签" }}</div>
 
     <div v-for="(tags, type) in groups" :key="type" class="sect">
       <h3>{{ typeLabel(type) }}</h3>
@@ -102,7 +112,7 @@ onMounted(load);
             <span v-if="t.icon" :style="{ marginRight: '4px' }">{{ t.icon }}</span>{{ t.name }}
             <span style="color: var(--dim)">{{ t.count }}</span>
           </button>
-          <button v-if="t.type === 'custom'" class="btn" title="编辑" @click="editTag(t)">✎</button>
+          <button class="btn" title="编辑标签样式" @click="editTag(t)">✎</button>
           <button class="btn" title="删除标签" @click="delTag(t)">🗑</button>
         </span>
       </div>

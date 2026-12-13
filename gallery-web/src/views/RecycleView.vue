@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { openCtx, state, toast, uiConfirm } from "../store";
 import { t } from "../i18n";
 import { api, recycleThumb } from "../api";
@@ -9,6 +9,13 @@ const items = ref([]);
 const count = ref(0);
 const size = ref(0);
 const loading = ref(true);
+const visibleItems = computed(() => {
+  const q = (state.q || "").trim().toLowerCase();
+  if (!q) return items.value;
+  return items.value.filter((it) =>
+    String(it.orig_path || "").toLowerCase().includes(q)
+  );
+});
 
 async function load() {
   loading.value = true;
@@ -82,7 +89,7 @@ onMounted(load);
   <div>
     <div class="view-head">
       <h1>{{ t('title.recycle', state.lang) }}</h1>
-      <span class="meta">{{ count }} 个文件 · {{ humanSize(size) }}</span>
+      <span class="meta">{{ visibleItems.length }} / {{ count }} 个文件 · {{ humanSize(size) }}<template v-if="state.q"> · 搜索“{{ state.q }}”</template></span>
       <div class="acts">
         <button class="btn" @click="rebuild">重建记录</button>
         <button class="btn danger" @click="clearAll">清空回收站</button>
@@ -90,9 +97,9 @@ onMounted(load);
     </div>
 
     <div v-if="loading" class="empty">加载中…</div>
-    <div v-else-if="!items.length" class="empty">回收站是空的</div>
+    <div v-else-if="!visibleItems.length" class="empty">{{ state.q ? `没有匹配“${state.q}”的回收站记录` : "回收站是空的" }}</div>
     <div v-else>
-      <div v-for="it in items" :key="it.id" class="row" @contextmenu.prevent="onCtx($event, it)">
+      <div v-for="it in visibleItems" :key="it.id" class="row" @contextmenu.prevent="onCtx($event, it)">
         <img :src="recycleThumb(it.id)" alt="" @error="(e) => (e.target.style.visibility = 'hidden')" />
         <div>
           <div class="n">{{ basename(it.orig_path) }}</div>

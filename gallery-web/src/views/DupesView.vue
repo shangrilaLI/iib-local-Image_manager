@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import PhotoCard from "../components/PhotoCard.vue";
 import { makePhotoActions } from "../composables/photoActions";
 import { state, toast, uiConfirm } from "../store";
@@ -21,6 +21,20 @@ const mains = ref({});
 const uploadState = ref("");
 const fileInput = ref(null);
 const actions = makePhotoActions(() => state.photos, async () => {});
+
+const visibleGroups = computed(() => {
+  const q = (state.q || "").trim().toLowerCase();
+  if (!q) return groups.value;
+  return groups.value
+    .map((g, gi) => ({
+      ...g,
+      _gi: gi,
+      items: (g.items || []).filter((p) =>
+        String(p.name || p.path || "").toLowerCase().includes(q)
+      ),
+    }))
+    .filter((g) => g.items.length);
+});
 
 async function load() {
   loading.value = true;
@@ -90,7 +104,7 @@ onMounted(load);
   <div>
     <div class="view-head">
       <h1>{{ t('title.dupes', state.lang) }}</h1>
-      <span class="meta">{{ kind === 'upload' ? '' : `${groups.length} 组` }}</span>
+      <span class="meta">{{ kind === 'upload' ? '' : `${visibleGroups.length} 组` }}<template v-if="state.q"> · 搜索“{{ state.q }}”</template></span>
       <div class="acts">
         <div class="seg">
           <button :class="{ on: kind === 'pixel' }" @click="kind = 'pixel'">像素重复</button>
@@ -131,7 +145,7 @@ onMounted(load);
 
     <div v-if="loading" class="empty">加载中…</div>
     <template v-else-if="kind !== 'upload'">
-      <div v-for="(g, gi) in groups" :key="g.id || g.hash" class="sect">
+      <div v-for="(g, gi) in visibleGroups" :key="g.id || g.hash" class="sect">
         <h3>{{ g.count }} 张{{ kind === 'pixel' ? '相同' : '相似' }} · {{ humanSize(g.size || 0) }}</h3>
         <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding-bottom: 8px">
           <div v-for="p in g.items" :key="p.id" class="main-wrap">
@@ -146,14 +160,14 @@ onMounted(load);
             />
             <button
               class="main-pick"
-              :class="{ on: mainId(gi, g) === p.id }"
-              @click.stop="setMain(gi, p.id)"
-            >{{ mainId(gi, g) === p.id ? "✓ 主图" : "设为主图" }}</button>
+              :class="{ on: mainId(g._gi ?? gi, g) === p.id }"
+              @click.stop="setMain(g._gi ?? gi, p.id)"
+            >{{ mainId(g._gi ?? gi, g) === p.id ? "✓ 主图" : "设为主图" }}</button>
           </div>
         </div>
-        <button class="btn danger" @click="keepFirst(g, gi)">保留主图，其余移到回收站</button>
+        <button class="btn danger" @click="keepFirst(g, g._gi ?? gi)">保留主图，其余移到回收站</button>
       </div>
-      <div v-if="!groups.length" class="empty">没有找到</div>
+      <div v-if="!visibleGroups.length" class="empty">{{ state.q ? `没有匹配“${state.q}”的重复图` : "没有找到" }}</div>
     </template>
   </div>
 </template>

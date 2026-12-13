@@ -727,13 +727,15 @@ def list_tags(conn) -> Dict:
 def rename_tag(conn, old_name: str, new_name: str, color: Optional[str] = None, icon: Optional[str] = None) -> Dict:
     """重命名标签；若目标名已存在则合并（image_tag 改指，旧标签删除）。"""
     old = conn.execute(
-        "SELECT id FROM tag WHERE name = ? AND type = 'custom'", (old_name,)
+        "SELECT id, type FROM tag WHERE name = ? ORDER BY (type = 'custom') DESC", (old_name,)
     ).fetchone()
     if not old:
         raise ValueError("标签不存在")
     old_id = old[0]
+    tag_type = old[1]
     new_name = (new_name or "").strip()
-    if new_name and new_name != old_name:
+    # 只有自定义标签允许改名；AI/系统标签只允许改颜色和图标
+    if tag_type == "custom" and new_name and new_name != old_name:
         exists = conn.execute(
             "SELECT id FROM tag WHERE name = ? AND type = 'custom'", (new_name,)
         ).fetchone()
