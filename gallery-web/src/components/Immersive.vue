@@ -310,7 +310,7 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
         draggable="false"
         :style="{
           objectFit: fillMode,
-          transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
+          transform: `translate3d(${panX}px, ${panY}px, 0) scale3d(${zoom}, ${zoom}, 1)`,
           cursor: zoom > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in',
           touchAction: zoom > 1 ? 'none' : 'auto',
         }"
