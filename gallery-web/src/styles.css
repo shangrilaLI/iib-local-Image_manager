@@ -885,3 +885,11 @@ mark{background:rgba(245,185,66,.26);color:#ffd48a;padding:0 1px;border-radius:3
   .info-actions{padding:10px 12px 14px}
   .info-actions .btn{flex:1 1 calc(50% - 8px);min-width:0}
 }
+
+/* 详情侧栏：相册可点击、操作按钮紧凑 */
+.info .album-link{cursor:pointer;transition:border-color .15s,color .15s}
+.info .album-link:hover{border-color:var(--accent,#d03f0a);color:var(--text)}
+.info-actions{padding:10px 12px 12px;gap:6px}
+.info-actions .act-row{gap:6px}
+.info-actions .btn{flex:1 1 0;min-width:0;min-height:32px;padding:7px 4px;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:8px}
+.info-actions .btn i{font-style:normal}

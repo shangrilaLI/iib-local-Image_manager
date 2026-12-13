@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { loadAlbums, loadTags, state, toast, uiChoose, uiTagPicker } from "../store";
+import { loadAlbums, loadTags, navigate, state, toast, uiChoose, uiTagPicker } from "../store";
 import { api, fileUrl } from "../api";
 import { runWd14 } from "../composables/photoActions";
 import { humanSize } from "../utils";
@@ -21,6 +21,11 @@ const fillMode = computed(() => (state.settings.fill === "铺满裁切" ? "cover
 
 function close() {
   state.detail.open = false;
+}
+
+function openAlbum(a) {
+  close();
+  navigate({ view: "album", albumId: a.id, albumName: a.name });
 }
 
 function openTiktok() {
@@ -237,7 +242,13 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
       <div v-if="albumsOf.length" style="margin-top: 12px">
         <div class="k" style="color: var(--dim); font-size: 12px; margin-bottom: 6px">所属相册</div>
         <div class="tagrow" style="margin-top: 0">
-          <span v-for="a in albumsOf" :key="a.id" class="tag">
+          <span
+            v-for="a in albumsOf"
+            :key="a.id"
+            class="tag album-link"
+            :title="`打开相册「${a.name}」`"
+            @click.stop="openAlbum(a)"
+          >
             {{ a.icon || "▢" }} {{ a.name }}
           </span>
         </div>
@@ -262,23 +273,23 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
 
       <div class="info-actions">
         <div class="act-row">
-          <button class="btn act-fav" @click="toggleFav">{{ current.favorite ? "♥ 已收藏" : "♡ 收藏" }}</button>
+          <button class="btn act-fav" :title="current.favorite ? '取消收藏' : '收藏'" @click="toggleFav">{{ current.favorite ? "♥ 已收藏" : "♡ 收藏" }}</button>
           <button class="btn act-star" @click="cycleStars">★ {{ current.stars || 0 }}</button>
-          <button class="btn act-tag" @click="editTags">✎ 标签</button>
+          <button class="btn act-tag" title="编辑标签" @click="editTags">✎ 标签</button>
           <button class="btn act-ai" @click="runWd14(current)">🏷 WD14</button>
-          <button class="btn act-album" @click="addToAlbum">＋ 入册</button>
-          <button class="btn act-similar" @click="similar">≈ 相似</button>
+          <button class="btn act-album" title="加入相册" @click="addToAlbum">＋ 入册</button>
+          <button class="btn act-similar" title="查找相似图片" @click="similar">≈ 相似</button>
         </div>
         <div class="act-row">
-          <button class="btn act-reveal" @click="api.reveal(current.path)">▭ 打开路径</button>
+          <button class="btn act-reveal" title="在资源管理器中打开" @click="api.reveal(current.path)">▭ 路径</button>
           <button
             v-if="!current.is_video"
             class="btn act-raw"
             @click="rawMode = !rawMode; zoom = 1; toast(rawMode ? '已切换到原图' : '已切回预览图')"
           >⤓ {{ rawMode ? "预览图" : "原图" }}</button>
           <button class="btn danger act-delete" @click="recycle">♻ 删除</button>
-          <button class="btn act-tiktok" @click="openTiktok">▶ 抖音模式</button>
-          <button class="btn act-close" @click="close">✕ 关闭</button>
+          <button class="btn act-tiktok" title="进入抖音模式" @click="openTiktok">▶ 抖音</button>
+          <button class="btn act-close" title="关闭详情" @click="close">✕ 关闭</button>
         </div>
       </div>
     </aside>
