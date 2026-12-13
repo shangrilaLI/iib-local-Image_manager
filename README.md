@@ -1,6 +1,8 @@
 # 本地图库（iib-local-Image_manager）
 
 本地优先的图片管理器：在**不导入、不移动原文件**的前提下，为已有图片目录建立索引，提供浏览、相册、标签、搜索、去重、回收站与自动标签。
+![Uploading image.png…]()
+
 
 基于 [zanllp/infinite-image-browsing](https://github.com/zanllp/infinite-image-browsing)（MIT）改造，保留上游内部 ID 与 API 结构，新增本地图库模块与 Vue 3 前端。
 
