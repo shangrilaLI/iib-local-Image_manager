@@ -1,15 +1,45 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import AlbumCard from "../components/AlbumCard.vue";
+import PhotoCard from "../components/PhotoCard.vue";
 import { navigate, state, toast, uiPrompt } from "../store";
 import { t } from "../i18n";
 import { api } from "../api";
 import { openAlbumMenu, refreshAlbums } from "../composables/albumActions";
+import { makePhotoActions } from "../composables/photoActions";
 
 const sort = ref("recent");
 const query = ref("");
 const type = ref("all");
 const loading = ref(true);
+const searchPhotos = ref([]);
+const searchLoading = ref(false);
+const searchActions = makePhotoActions(() => searchPhotos.value, loadSearch);
+const gridStyle = computed(() => ({
+  gridTemplateColumns: `repeat(auto-fill, minmax(${Number(state.settings.density) || 190}px, 1fr))`,
+}));
+
+async function loadSearch() {
+  if (!state.q) {
+    searchPhotos.value = [];
+    return;
+  }
+  searchLoading.value = true;
+  try {
+    const data = await api.photos({
+      q: state.q,
+      album_scope: "all",
+      limit: 500,
+      sort: "taken_desc",
+    });
+    searchPhotos.value = data.items || [];
+    state.photos = searchPhotos.value;
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    searchLoading.value = false;
+  }
+}
 
 const albums = computed(() => {
   let list = [...state.albums];
@@ -44,8 +74,14 @@ function onDataChanged() {
 
 onMounted(() => {
   refresh();
+  loadSearch();
   window.addEventListener("iib:data-changed", onDataChanged);
 });
+
+watch(
+  () => state.q,
+  () => loadSearch()
+);
 
 onUnmounted(() => window.removeEventListener("iib:data-changed", onDataChanged));
 </script>
@@ -79,7 +115,26 @@ onUnmounted(() => window.removeEventListener("iib:data-changed", onDataChanged))
       </div>
     </div>
 
-    <div v-if="loading" class="empty">加载中…</div>
+    <template v-if="state.q">
+      <div class="day"><b>匹配图片</b><span>{{ searchPhotos.length }} 张 · 范围：全部相册</span></div>
+      <div v-if="searchPhotos.length" class="grid" :style="gridStyle">
+        <PhotoCard
+          v-for="p in searchPhotos"
+          :key="p.id"
+          :photo="p"
+          @open="searchActions.openPhoto"
+          @dups="searchActions.showDups"
+          @favorite="searchActions.favorite"
+          @stars="searchActions.setStars"
+          @ctx="searchActions.onCtx"
+        />
+      </div>
+      <div v-else class="empty">
+        {{ searchLoading ? "搜索中…" : `没有找到与“${state.q}”匹配的图片` }}
+      </div>
+    </template>
+
+    <div v-else-if="loading" class="empty">加载中…</div>
     <div v-else-if="!albums.length" class="empty">
       还没有相册<br />
       <span style="font-size: 12.5px">点右上角「＋ 新建相册」开始</span>

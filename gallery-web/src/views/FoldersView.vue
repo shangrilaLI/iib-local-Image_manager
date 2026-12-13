@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import PhotoCard from "../components/PhotoCard.vue";
 import { makePhotoActions } from "../composables/photoActions";
 import { openFolderMenu } from "../composables/albumActions";
@@ -34,7 +34,17 @@ async function load() {
     subdirs.value = data.items || [];
     parent.value = data.parent || null;
     photosTotal.value = data.photos_here || 0;
-    if (path.value) {
+    if (state.q) {
+      const params = { q: state.q, limit: 500, offset: 0, sort: "name_asc" };
+      if (path.value) {
+        params.dir = path.value;
+        params.dir_subtree = 1;
+      }
+      const photosData = await api.photos(params);
+      photos.value = photosData.items || [];
+      photosTotal.value = photos.value.length;
+      state.photos = photos.value;
+    } else if (path.value) {
       const photosData = await api.photos({ dir: path.value, limit: 200, offset: 0, sort: "name_asc" });
       photos.value = photosData.items || [];
       state.photos = photos.value;
@@ -100,13 +110,18 @@ onMounted(() => {
 });
 
 onUnmounted(() => window.removeEventListener("iib:data-changed", onDataChanged));
+
+watch(
+  () => state.q,
+  () => load()
+);
 </script>
 
 <template>
   <div>
     <div class="view-head">
       <h1>{{ t('title.folders', state.lang) }}</h1>
-      <span class="meta">{{ path || "选择根目录进入" }}</span>
+      <span class="meta">{{ path || "选择根目录进入" }}<template v-if="state.q"> · 搜索“{{ state.q }}”</template></span>
       <div class="acts">
         <button v-if="path" class="btn" @click="addFolderToAlbum">整个文件夹加入相册</button>
         <button v-if="path" class="btn" @click="scanHere">扫描此目录</button>
@@ -139,8 +154,8 @@ onUnmounted(() => window.removeEventListener("iib:data-changed", onDataChanged))
         </div>
       </div>
 
-      <template v-if="path">
-        <div class="day"><b>本目录</b><span>{{ photosTotal ? `${photos.length} / ${photosTotal} 张` : `${photos.length} 张` }}</span></div>
+      <template v-if="path || state.q">
+        <div class="day"><b>{{ state.q ? "搜索结果" : "本目录" }}</b><span>{{ state.q ? `${photos.length} 张 · 含子目录` : (photosTotal ? `${photos.length} / ${photosTotal} 张` : `${photos.length} 张`) }}</span></div>
         <div v-if="!photos.length" class="empty">这个目录下没有图片（子目录见上方）</div>
         <div
           v-else-if="state.layout === 'masonry'"

@@ -96,56 +96,31 @@ function submit(value) {
   remember(text);
   suggestOpen.value = false;
 
-  const filters = {
-    ...state.filters,
-    album_id: "",
-    album_recursive: 0,
-    album_scope: "",
-    dir: "",
-    dir_subtree: 0,
-  };
-  let scope = "全部图片";
-
+  const photoViews = ["timeline", "album", "folders", "gallery"];
   if (!text) {
-    navigate({
-      view: "timeline",
-      q: "",
-      filters: {
-        ...filters,
-        album_id: "",
-        album_recursive: 0,
-        album_scope: "",
-        dir: "",
-        dir_subtree: 0,
-      },
-      albumId: null,
-      albumName: "",
-      searchScope: "",
-    });
+    state.q = "";
+    state.searchScope = "";
+    if (!photoViews.includes(state.view)) navigate({ view: "timeline", q: "", searchScope: "" });
     return;
   }
 
+  let scope = "全部图片";
   if (state.view === "gallery") {
-    filters.album_scope = "all";
     scope = "全部相册";
   } else if (state.view === "album" && state.albumId) {
-    filters.album_id = state.albumId;
-    filters.album_recursive = 1;
     scope = `相册「${state.albumName || ""}」及子相册`;
   } else if (state.view === "folders" && state.folderPath) {
-    filters.dir = state.folderPath;
-    filters.dir_subtree = 1;
     scope = `文件夹「${state.folderPath.split(/[\\/]/).filter(Boolean).pop() || state.folderPath}」及子目录`;
   }
 
-  navigate({
-    view: "timeline",
-    q: text,
-    filters,
-    albumId: null,
-    albumName: "",
-    searchScope: scope,
-  });
+  if (!photoViews.includes(state.view)) {
+    navigate({ view: "timeline", q: text, searchScope: scope });
+    return;
+  }
+
+  // 留在当前视图：由 AlbumView / FoldersView / GalleryView / TimelineView 各自监听 state.q
+  state.searchScope = scope;
+  state.q = text;
 }
 
 function setLayout(layout) {

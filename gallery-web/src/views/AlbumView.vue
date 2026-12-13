@@ -38,8 +38,15 @@ watch(
   }
 );
 
+watch(
+  () => state.q,
+  () => {
+    if (state.albumId) load();
+  }
+);
+
 function dragStart(list, idx) {
-  if (order.value !== "position") return;
+  if (state.q || order.value !== "position") return;
   dragCtx.value = { list, idx };
 }
 
@@ -87,11 +94,20 @@ const meta = computed(() => {
 async function load() {
   loading.value = true;
   try {
-    const data = await api.albumPhotos(state.albumId, {
-      limit: 500,
-      order: order.value,
-      collapse: state.settings.collapse ? 1 : 0,
-    });
+    const data = state.q
+      ? await api.photos({
+          q: state.q,
+          album_id: state.albumId,
+          album_recursive: 1,
+          limit: 500,
+          sort: "taken_desc",
+          collapse: state.settings.collapse ? 1 : 0,
+        })
+      : await api.albumPhotos(state.albumId, {
+          limit: 500,
+          order: order.value,
+          collapse: state.settings.collapse ? 1 : 0,
+        });
     photos.value = data.items || [];
     state.photos = photos.value;
   } catch (err) {
@@ -190,12 +206,12 @@ onUnmounted(() => window.removeEventListener("iib:data-changed", onDataChanged))
       <div v-else class="ph">▦</div>
       <div class="album-titles" :data-tip="album && album.description ? album.description : ''">
         <h1>{{ album ? album.name : state.albumName || "相册" }}</h1>
-        <div class="meta">{{ album && album.kind === "smart" ? "智能相册 · " : "" }}{{ meta }}</div>
+        <div class="meta">{{ album && album.kind === "smart" ? "智能相册 · " : "" }}<template v-if="state.q">搜索“{{ state.q }}” · 范围：本相册及子相册 · </template>{{ meta }}</div>
       </div>
       <div class="acts">
         <button class="btn" @click="editAlbum">编辑</button>
         <button class="btn danger" @click="removeAlbum">删除</button>
-        <select v-if="!album || album.kind !== 'smart'" class="sselect" v-model="order">
+        <select v-if="!state.q && (!album || album.kind !== 'smart')" class="sselect" v-model="order">
           <option value="taken">拍摄时间</option>
           <option value="added">加入时间</option>
           <option value="position">手动顺序</option>
@@ -222,7 +238,7 @@ onUnmounted(() => window.removeEventListener("iib:data-changed", onDataChanged))
 
     <div v-if="loading" class="empty">加载中…</div>
     <div v-else-if="!photos.length" class="empty">
-      这个相册还没有图片<br />
+      {{ state.q ? `没有找到与“${state.q}”匹配的图片` : "这个相册还没有图片" }}<br />
       <span style="font-size: 12.5px">去时间线勾选图片用底部批量条「加入相册」，或直接拖到左侧相册名上</span>
     </div>
 
