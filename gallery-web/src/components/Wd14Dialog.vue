@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from "vue";
-import { loadTags, state, toast } from "../store";
+import { loadTags, patchPhotoTags, state, toast } from "../store";
 import { api } from "../api";
 
 const selected = ref([]);
@@ -42,21 +42,26 @@ async function apply() {
   busy.value = true;
   try {
     let r;
+    let appliedItems = [];
     if (state.wd14.mode === "batch") {
-      const items = Object.entries(state.wd14.perImage || {})
+      appliedItems = Object.entries(state.wd14.perImage || {})
         .map(([imageId, tags]) => ({
           image_id: Number(imageId),
           tags: (tags || []).filter((n) => selected.value.includes(n)),
         }))
         .filter((it) => it.tags.length);
-      r = await api.wd14ApplyBatch(items);
+      r = await api.wd14ApplyBatch(appliedItems);
     } else {
       r = await api.wd14Apply(state.wd14.imageId, selected.value);
     }
     if (!r.added) toast("没有新增：所选标签都已存在");
     else toast(`已添加 ${r.added} 个标签`);
+    if (state.wd14.mode === "batch") {
+      for (const item of appliedItems) patchPhotoTags([item.image_id], item.tags, []);
+    } else {
+      patchPhotoTags([state.wd14.imageId], selected.value, []);
+    }
     await loadTags();
-    window.dispatchEvent(new CustomEvent("iib:data-changed"));
     close();
   } catch (err) {
     toast(err.message || "WD14 应用失败");
@@ -91,7 +96,7 @@ onUnmounted(() => document.removeEventListener("keydown", onKey));
       <div v-if="!(state.wd14.items || []).length" class="empty" style="padding: 24px 0">没有识别到标签</div>
       <div v-else class="wd14-list">
         <div v-for="it in state.wd14.items" :key="it.name" class="wd14-row" @click="toggle(it.name)">
-          <input type="checkbox" :checked="selected.includes(it.name)" @click.stop />
+          <input type="checkbox" :checked="selected.includes(it.name)" @change="toggle(it.name)" @click.stop />
           <span class="wd14-name">{{ it.name }}</span>
           <span class="wd14-score">
             {{ state.wd14.mode === "batch" ? `${it.count}/${state.wd14.total} 张` : `${Math.round(it.score * 100)}%` }}

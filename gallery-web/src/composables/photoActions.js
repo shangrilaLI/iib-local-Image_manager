@@ -1,8 +1,10 @@
 import { api } from "../api";
 import {
+  applyTagPatch,
   loadAlbums,
   loadTags,
   openCtx,
+  patchPhotoTags,
   state,
   toast,
   uiChoose,
@@ -75,9 +77,10 @@ export function makePhotoActions(getPhotos, reload) {
     const remove = [...new Set([...current].filter((n) => !chosen.has(n)).concat(res.removed || []))];
     if (!add.length && !remove.length) return;
     await api.batch({ ids: [p.id], add_tags: add, remove_tags: remove });
+    applyTagPatch(p, add, remove);
+    patchPhotoTags([p.id], add, remove);
     toast("标签已更新");
     await loadTags();
-    await reload();
   }
 
   function menu(p) {

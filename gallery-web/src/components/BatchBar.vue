@@ -1,5 +1,5 @@
 <script setup>
-import { clearSelection, loadAlbums, loadTags, state, toast, uiChoose, uiTagPicker } from "../store";
+import { clearSelection, loadAlbums, loadTags, patchPhotoTags, state, toast, uiChoose, uiTagPicker } from "../store";
 import { api, downloadUrl } from "../api";
 
 async function addToAlbum() {
@@ -65,10 +65,10 @@ async function editTags() {
   const remove = [...new Set([...current].filter((n) => !chosen.has(n)).concat(res.removed || []))];
   if (!add.length && !remove.length) return;
   await api.batch({ ids, add_tags: add, remove_tags: remove });
+  patchPhotoTags(ids, add, remove);
   toast(`已更新 ${ids.length} 张的标签`);
   await loadTags();
   clearSelection();
-  window.dispatchEvent(new CustomEvent("iib:data-changed"));
 }
 
 async function fav() {

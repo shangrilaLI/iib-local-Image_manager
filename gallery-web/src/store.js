@@ -87,6 +87,29 @@ export function toggleSelect(id) {
   else state.selection.add(id);
 }
 
+export function applyTagPatch(photo, add = [], remove = []) {
+  if (!photo) return;
+  const removeSet = new Set(remove || []);
+  const tags = (photo.tags || []).filter((name) => !removeSet.has(name));
+  for (const name of add || []) {
+    if (name && !tags.includes(name)) tags.push(name);
+  }
+  photo.tags = tags;
+}
+
+export function patchPhotoTags(ids, add = [], remove = []) {
+  const wanted = new Set((ids || []).map(Number));
+  const seen = new Set();
+  const lists = [state.photos, state.detail?.items, state.immersive?.items];
+  for (const list of lists) {
+    for (const photo of list || []) {
+      if (!photo || !wanted.has(Number(photo.id)) || seen.has(photo)) continue;
+      seen.add(photo);
+      applyTagPatch(photo, add, remove);
+    }
+  }
+}
+
 export function clearSelection() {
   state.selection.clear();
 }
