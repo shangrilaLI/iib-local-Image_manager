@@ -188,9 +188,10 @@ infinite-image-browsing/
 iib-local-Image_manager/
 ├─ start.bat / setup.bat              一键启动 / 环境安装
 ├─ README.md
-├─ 需求和设计文档.md
-├─ 笔记-代码结构.md
-├─ 审计报告.md
+├─ docs/
+│  ├─ 需求和设计文档.md
+│  ├─ 笔记-代码结构.md
+│  └─ 审计报告.md
 ├─ infinite-image-browsing/
 │  ├─ app.py                           FastAPI 入口
 │  ├─ requirements.txt
@@ -313,6 +314,14 @@ cd infinite-image-browsing
 - GPS 默认不读取，可在设置中开启
 - 不依赖云端；自动标签全部本地推理
 - 备份、API 令牌、远程访问按需开启
+
+---
+
+## 更多文档
+
+- [需求与设计文档](docs/需求和设计文档.md)
+- [代码结构笔记](docs/笔记-代码结构.md)
+- [审计与修复记录](docs/审计报告.md)
 
 ---
 
