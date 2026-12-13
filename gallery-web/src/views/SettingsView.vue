@@ -398,8 +398,8 @@ const sections = computed(() => {
     {
       title: "详情页",
       rows: [
-        { label: "缩放下限", desc: "详情页滚轮缩到最小（%）", type: "range", key: "zoomMin", min: 50, max: 400 },
-        { label: "缩放上限", desc: "详情页滚轮放到最大（%）", type: "range", key: "zoomMax", min: 150, max: 800 },
+        { label: "缩放下限", desc: "详情页滚轮最小比例（%）", type: "number", key: "zoomMin", min: 25, max: 1000, step: 10 },
+        { label: "缩放上限", desc: "详情页滚轮最大比例（%）", type: "number", key: "zoomMax", min: 50, max: 2000, step: 10 },
         { label: "点击图片切换下一张", desc: "关闭后点击图片不翻页，避免缩放时误触", type: "switch", key: "clickToNext" },
       ],
     },
@@ -563,6 +563,15 @@ onUnmounted(() => {
               style="width: 150px; accent-color: #d03f0a"
               @input="settings[row.key] = +$event.target.value"
               @change="save({ [row.key]: +$event.target.value })"
+            />
+            <input
+              v-else-if="row.type === 'number'"
+              class="num-input"
+              type="number"
+              :min="row.min" :max="row.max" :step="row.step || 1"
+              :value="Number(settings[row.key]) || 0"
+              @input="settings[row.key] = +$event.target.value"
+              @change="save({ [row.key]: Math.max(row.min, Math.min(row.max, +$event.target.value || 0)) })"
             />
             <div
               v-else-if="row.type === 'switch'"
