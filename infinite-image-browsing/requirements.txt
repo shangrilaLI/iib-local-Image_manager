@@ -1,0 +1,34 @@
+fastapi
+uvicorn
+piexif
+python-dotenv
+Pillow
+pillow-avif-plugin
+imageio
+av>=14,<15
+lxml
+filetype
+requests>=2.0.0,<3.0.0
+numpy>=1.10.0,<3.0.0
+# hnswlib：Windows 上没有预编译 wheel，源码编译需要 MSVC 14.0 工具链。
+# IIB 只在主题聚类里用它加速“聚类质心”的 ANN 检索；缺失时会自动退回
+# scripts/iib/hnsw_compat.py 的 numpy 精确检索（接口兼容、结果更准）。
+# 非 Windows 或已装好编译器时，取消下面一行即可启用真 ANN。
+# hnswlib>=0.0.0,<1.0.0
+
+# ---- 图库模块（scripts/iib/gallery）新增依赖 ----
+pillow-heif          # HEIC/HEIF 解码（iPhone 照片）
+pillow-jxl-plugin    # JPEG XL 解码
+rawpy                # RAW（DNG/CR2/NEF…）内嵌预览
+pypinyin             # 中文文件名拼音检索
+# 开发/测试
+pytest
+httpx                # FastAPI TestClient 依赖
+python-multipart     # 以图搜图（上传文件）
+
+# Optional: TwelveLabs Marengo embedding backend (set EMBEDDING_MODEL=marengo3.0).
+# Only needed if you opt in; the default OpenAI-compatible path does not require it.
+# twelvelabs>=1.2.8
+# 自动标签-视觉标签（CLIP）
+onnxruntime==1.19.2   # 1.32 在部分 Windows 机器上导入会崩
+tokenizers>=0.15      # CLIP 文本分词

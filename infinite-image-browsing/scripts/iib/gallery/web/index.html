@@ -1,0 +1,3558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>本地图库</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#15181e; --panel-2:#1b1f27; --line:#242a34;
+    --text:#e7eaf0; --muted:#93a0b4; --dim:#6a7484;
+    --accent:#d03f0a; --accent-soft:rgba(208,63,10,.14);
+    --gold:#f5b942; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.5 "PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  .app{display:grid;grid-template-columns:236px 1fr;height:100vh}
+
+  /* 滚动条：细、深色、悬停变亮 */
+  *{scrollbar-width:thin;scrollbar-color:#2a3140 transparent}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#2a3140;border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:#3a4356}
+  ::-webkit-scrollbar-corner{background:transparent}
+
+  /* ============ 侧栏 ============ */
+  .nav-toggle{padding:6px 10px;font-size:13px;line-height:1}
+  .nav h6.sect-link{display:flex;align-items:center;gap:8px;margin:12px 0 4px;padding:6px 8px;
+    border-radius:7px;cursor:pointer}
+  .nav h6.sect-link:hover{background:var(--panel-2);color:var(--text)}
+  .nav h6.sect-link.active{background:var(--accent-soft);color:#ffb08a}
+  .nav h6.sect-link .ic{width:16px;text-align:center;font-size:12px;opacity:.9}
+  .nav h6.sect-link .cnt{margin-left:auto;font-size:11px;color:var(--dim)}
+  #albumTree > .item{padding-left:22px}
+  #rootList > .item{padding-left:22px}
+  .app.nav-mini{grid-template-columns:62px 1fr}
+  .nav-mini .brand{justify-content:center;padding:18px 0 12px;gap:0}
+  .nav-mini .brand .bt{display:none}
+  .nav-mini .side{position:relative}
+  .nav-mini .nav{padding:22px 6px 6px}
+  .nav-mini .nav h6.sect-label{display:none}
+  .nav-mini .nav h6.sect-link{justify-content:center;padding:9px 0;margin:8px 0 2px}
+  .nav-mini .nav h6.sect-link .lbl,
+  .nav-mini .nav h6.sect-link .cnt{display:none}
+  .nav-mini .item{justify-content:center;padding:9px 0;gap:0}
+  .nav-mini .item .ic{margin:0}
+  .nav-mini .item .cnt,
+  .nav-mini .item .lbl,
+  .nav-mini .item [data-i18n],
+  .nav-mini .item .car{display:none}
+  .nav-mini .item .swatch{margin:0;width:8px;height:8px}
+  .nav-mini .side-foot{padding:8px 6px}
+  .side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .brand{display:flex;align-items:center;gap:9px;padding:18px 18px 14px;font-weight:700;letter-spacing:.3px}
+  .brand .dot{width:9px;height:9px;border-radius:3px;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  .nav{padding:6px 10px;overflow:auto;flex:1;min-height:0}
+  .nav h6{margin:14px 8px 6px;font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.08em}
+  .item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer;user-select:none}
+  .item:hover{background:var(--panel-2);color:var(--text)}
+  .item.active{background:var(--accent-soft);color:#ffb08a}
+  .item .ic{width:16px;text-align:center;font-size:13px;opacity:.9}
+  .item .cnt{margin-left:auto;font-size:11px;color:var(--dim)}
+  .sub{padding-left:26px;font-size:13px}
+  .sub .item{padding:6px 10px}
+  .swatch{width:7px;height:7px;border-radius:2px;flex:none}
+  .side-foot{border-top:1px solid var(--line);padding:8px 10px}
+
+  /* ============ 主区 ============ */
+  .main{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .top{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(15,17,21,.86);backdrop-filter:blur(8px)}
+  .search{flex:1;max-width:520px;display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;color:var(--dim)}
+  .search input{flex:1;background:none;border:0;outline:0;color:var(--text);font:inherit}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--panel-2);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:12.5px;white-space:nowrap}
+  .chip:hover{color:var(--text);border-color:#333a47}
+  .chip.on{background:var(--accent-soft);border-color:rgba(208,63,10,.5);color:#ffb08a}
+  .seg{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{padding:6px 12px;font-size:12.5px;color:var(--muted)}
+  .seg button.on{background:#262c37;color:var(--text)}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel-2);border-radius:9px;padding:7px 12px;font-size:13px;color:var(--muted)}
+  .btn:hover{color:var(--text);border-color:#39414f}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+
+  /* 扫描横幅 */
+  .scan{display:flex;align-items:center;gap:12px;padding:7px 18px;background:#171b22;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+  .scan .bar{flex:1;height:4px;border-radius:2px;background:#222833;overflow:hidden}
+  .scan .bar i{display:block;height:100%;width:12.3%;background:linear-gradient(90deg,var(--accent),#ff8a4c)}
+
+  /* 相册头 */
+  .album-head{display:flex;gap:16px;align-items:center;padding:18px 18px 10px}
+  .album-head .cover{width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--line)}
+  .album-head h1{margin:0;font-size:20px;letter-spacing:.2px}
+  .album-head .meta{color:var(--dim);font-size:12.5px;margin-top:3px}
+  .album-head .acts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+
+  /* 工具栏 */
+  .toolbar{display:flex;align-items:center;gap:8px;padding:4px 18px 10px;color:var(--dim);font-size:12.5px}
+  .toolbar .sp{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+  /* 内容 */
+  .content{flex:1;overflow:auto;padding:0 18px 40px;min-height:0}
+  .day{display:flex;align-items:baseline;gap:10px;position:sticky;top:0;z-index:3;padding:14px 0 10px;background:linear-gradient(var(--bg) 72%,transparent)}
+  .day b{font-size:15px;font-weight:600}
+  .day span{color:var(--dim);font-size:12px}
+  .grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .grid.dense{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+  .masonry{columns:5 190px;column-gap:8px}
+  .masonry .card{break-inside:avoid;margin-bottom:8px}
+
+  .card{position:relative;border-radius:var(--radius);overflow:hidden;background:#1a1e26;cursor:pointer;isolation:isolate}
+  .card img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .35s ease,filter .2s}
+  .grid .card{aspect-ratio:1/1}
+  .masonry .card{aspect-ratio:auto}
+  .card:hover img{transform:scale(1.03)}
+  .card .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.42),transparent 34%,transparent 62%,rgba(0,0,0,.6));opacity:0;transition:opacity .18s}
+  .card:hover .veil{opacity:1}
+
+  .dup{position:absolute;top:8px;left:8px;background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.14);color:#dfe5ef;font-size:11px;border-radius:6px;padding:2px 7px;backdrop-filter:blur(4px)}
+  .fav{position:absolute;top:6px;right:8px;font-size:15px;opacity:0;transition:.15s;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+  .card:hover .fav,.fav.on{opacity:1}
+  .fav.on{color:#ff5a76}
+  .stars{position:absolute;right:8px;bottom:8px;display:flex;gap:2px;font-size:12px;opacity:0;transition:.15s}
+  .card:hover .stars{opacity:1}
+  .stars.always{opacity:1}
+  .stars i{color:rgba(255,255,255,.35);font-style:normal;cursor:pointer}
+  .stars i.on{color:var(--gold)}
+  .hover-date{position:absolute;left:9px;bottom:9px;font-size:11.5px;color:#d8dee9;opacity:0;transition:.15s;text-shadow:0 1px 4px #000}
+  .card:hover .hover-date{opacity:1}
+
+  /* 管理模式 */
+  .fileline{display:flex;flex-direction:column;gap:1px;padding:7px 3px 2px;font-size:12px}
+  .cell{display:flex;flex-direction:column;min-width:0}
+  .fileline b{font-weight:500;color:#d7dde7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fileline span{color:var(--dim);font-size:11.5px}
+  .manage .card{background:transparent;border-radius:6px}
+  .manage .card img{border-radius:6px;border:1px solid #1f242d}
+  .manage .card.sel img{outline:2px solid var(--accent);outline-offset:1px}
+  .check{position:absolute;top:7px;left:7px;width:17px;height:17px;border-radius:4px;border:1.5px solid rgba(255,255,255,.65);background:rgba(10,12,16,.5);opacity:0;transition:.15s;display:grid;place-items:center;font-size:11px}
+  .card:hover .check{opacity:1}
+  .stage video{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+  .card .vid{position:absolute;left:8px;bottom:8px;background:rgba(10,12,16,.72);
+    border:1px solid rgba(255,255,255,.14);color:#dfe5ef;font-size:11px;border-radius:6px;
+    padding:2px 7px;backdrop-filter:blur(4px)}
+  .card .more{position:absolute;right:8px;top:6px;width:24px;height:24px;border-radius:6px;
+    background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.14);color:#dfe5ef;
+    font-size:14px;line-height:1;opacity:0;transition:.15s;display:grid;place-items:center;cursor:pointer}
+  .card:hover .more{opacity:1}
+  .card .more:hover{background:rgba(30,36,46,.95)}
+  .card .fav{right:34px}
+  .card.sel .check{opacity:1;background:var(--accent);border-color:var(--accent);color:#fff}
+  .empty{padding:80px 0;text-align:center;color:var(--dim)}
+
+  /* ============ 相册画廊 ============ */
+  .gallery-head{display:flex;flex-direction:column;gap:10px;padding:20px 18px 6px}
+  .gh-top{display:flex;align-items:center;gap:12px}
+  .gh-top h1{margin:0;font-size:20px;letter-spacing:.2px}
+  .gh-top .meta{color:var(--dim);font-size:12.5px}
+  .gh-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .album-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));padding:10px 18px 40px}
+  .album-card{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;cursor:pointer;background:#1a1e26;border:1px solid var(--line)}
+  .album-card img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
+  .album-card:hover img{transform:scale(1.045)}
+  .album-card .ac-veil{position:absolute;inset:0;background:linear-gradient(180deg,transparent 38%,rgba(0,0,0,.8))}
+  .album-card .ac-info{position:absolute;left:12px;right:12px;bottom:11px}
+  .album-card .ac-info b{display:block;font-size:14.5px;letter-spacing:.2px}
+  .album-card .ac-info span{font-size:11.5px;color:#b9c2d0}
+  .album-card .badge{position:absolute;top:9px;left:9px;font-size:11px;background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:2px 7px;color:#cfd8e6}
+  .album-card.smart-card{border-style:dashed;border-color:#39414f}
+
+  /* ============ 通用视图头 ============ */
+  .view-head{display:flex;align-items:center;gap:12px;padding:20px 18px 8px;flex-wrap:wrap}
+  .view-head h1{margin:0;font-size:20px;letter-spacing:.2px}
+  .view-head .meta{color:var(--dim);font-size:12.5px}
+  .view-head .acts{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .mini-search{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:6px 10px;color:var(--dim);min-width:220px}
+  .mini-search input{flex:1;background:transparent;border:0;outline:0;color:var(--text);font:inherit;min-width:0}
+  .mini-search input::placeholder{color:var(--dim)}
+
+  /* ============ 设置页 ============ */
+  .settings-wrap{display:grid;grid-template-columns:186px 1fr;gap:10px;padding:16px 18px 60px;align-items:start}
+  .settings-nav{position:sticky;top:8px;display:flex;flex-direction:column;gap:2px}
+  .settings-nav .item{padding:7px 10px;font-size:13px}
+  .settings-body{min-width:0;display:flex;flex-direction:column;gap:22px}
+  .set-search{position:sticky;top:0;z-index:6;background:var(--bg);padding:2px 0 8px}
+  .set-search input{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;
+    color:var(--text);padding:9px 12px;font:inherit;font-size:13px;outline:0}
+  .set-search input:focus{border-color:#3a4353}
+  .set-search .hint{color:var(--dim);font-size:11.5px;margin-top:6px}
+  .sect{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 16px 8px}
+  .sect h3{margin:14px 0 4px;font-size:14px}
+  .sect .desc{color:var(--dim);font-size:12px;margin-bottom:8px}
+  .srow{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid #1d222b}
+  .srow:first-of-type{border-top:0}
+  .srow .lab{flex:1;min-width:0}
+  .srow .lab b{display:block;font-weight:500;font-size:13px}
+  .srow .lab span{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+  .srow .ctl{flex:none;display:flex;gap:8px;align-items:center}
+  .switch{position:relative;width:38px;height:21px;border-radius:999px;background:#2a3140;cursor:pointer;transition:.16s;flex:none}
+  .switch i{position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#8c96a8;transition:.16s}
+  .switch.on{background:var(--accent)}
+  .switch.on i{left:20px;background:#fff}
+  .sinput{background:#12151b;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 9px;font:inherit;font-size:12.5px;min-width:180px;outline:0}
+  .sinput:focus{border-color:#3a4353}
+  .sselect{background:#12151b;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 9px;font:inherit;font-size:12.5px;outline:0}
+  .rng{width:150px;accent-color:#d03f0a}
+  .danger-zone{border-color:rgba(220,70,70,.35);background:rgba(220,70,70,.05)}
+  .danger-zone h3{color:#ff9b9b}
+  .btn.danger{color:#ff8f8f;border-color:rgba(220,70,70,.4)}
+  .btn.danger:hover{background:rgba(220,70,70,.14);color:#ffb3b3}
+  .restart-hint{position:sticky;bottom:0;margin:0 18px 10px;background:#2a2110;border:1px solid #5a4416;color:#f0cf8a;border-radius:9px;padding:8px 12px;font-size:12.5px;display:none}
+  .restart-hint.show{display:block}
+
+  /* ============ 重复图 ============ */
+  .dup-wrap{padding:0 18px 40px;display:flex;flex-direction:column;gap:12px}
+  .dup-card{display:grid;grid-template-columns:repeat(3,1fr) 190px;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .dup-card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px}
+  .dup-card .dm{display:flex;flex-direction:column;gap:6px;justify-content:center;font-size:12px;color:var(--dim)}
+  .dup-card .dm b{color:var(--text);font-size:13px}
+  .dup-card .dm .btn{align-self:flex-start}
+
+  /* ============ 回收站 ============ */
+  .rc-row{display:grid;grid-template-columns:56px 1fr 90px 130px auto;gap:12px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:8px}
+  .rc-row img{width:56px;height:56px;object-fit:cover;border-radius:7px}
+  .rc-row .n{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rc-row .p{color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rc-row .sz,.rc-row .dt{color:var(--dim);font-size:12px;text-align:right}
+
+  /* ============ 统计 ============ */
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 18px 10px}
+  .stat-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat-card .k{color:var(--dim);font-size:12px}
+  .stat-card .v{font-size:22px;font-weight:600;margin-top:4px}
+  .stat-card .s{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .bar-row{display:grid;grid-template-columns:110px 1fr 60px;gap:10px;align-items:center;font-size:12.5px;padding:5px 0}
+  .bar-row .track{height:8px;background:#1c222c;border-radius:4px;overflow:hidden}
+  .bar-row .track i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#ff9452);border-radius:4px}
+  .heatmap{display:grid;grid-template-columns:repeat(52,1fr);gap:3px;padding:6px 0}
+  .heatmap i{display:block;aspect-ratio:1/1;border-radius:2px;background:#1b2129}
+
+  .search-sect .ss-head{display:flex;align-items:baseline;gap:8px;margin:0 0 10px}
+  .search-sect .ss-head b{font-size:14px}
+  .search-sect .ss-head span{color:var(--dim);font-size:12px}
+
+  /* ============ 空状态增强 ============ */
+  .empty .btn{margin-top:12px}
+  .info{display:flex;flex-direction:column;padding:0;overflow:hidden;gap:0}
+  .info-scroll{padding:18px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
+  .actgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;border-top:1px solid #171b22;background:#0a0c10}
+  .actgrid .act{flex-direction:column;gap:4px;padding:9px 3px;font-size:11px;justify-content:center;text-align:center}
+  .float-acts{position:absolute;top:14px;right:14px;display:flex;gap:8px;z-index:4}
+  .float-acts button{width:34px;height:34px;border-radius:50%;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.14);color:#dfe5ef;font-size:15px;display:grid;place-items:center;backdrop-filter:blur(4px)}
+  .float-acts button:hover{background:rgba(255,255,255,.16)}
+  .float-acts .on{color:#ff5a76;border-color:rgba(255,90,118,.55)}
+
+  /* ============ 沉浸流 ============ */
+  .immersive{position:fixed;inset:0;background:#08090c;z-index:50;display:none;grid-template-columns:1fr 340px}
+  .immersive.open{display:grid}
+  body.immersive-open .tabbar{display:none!important}
+  .stage{position:relative;display:grid;place-items:center;min-width:0;background:
+     radial-gradient(1200px 700px at 50% 40%,rgba(255,255,255,.05),transparent 70%),#08090c}
+  .stage img{max-width:84%;max-height:88vh;object-fit:contain;border-radius:8px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .stage .navbtn{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:64px;border-radius:8px;background:rgba(255,255,255,.06);color:#cfd6e2;font-size:18px;z-index:3}
+  .stage .navbtn:hover{background:rgba(255,255,255,.12)}
+  .stage .navbtn.l{left:14px}.stage .navbtn.r{right:14px}
+  .counter{position:absolute;left:16px;top:14px;font-size:12px;color:#98a2b3;background:rgba(255,255,255,.06);padding:4px 10px;border-radius:999px}
+  .hint{position:absolute;left:16px;bottom:16px;font-size:11.5px;color:#6f7889}
+  .hint kbd{background:#1c212b;border:1px solid #2b3240;border-bottom-width:2px;border-radius:4px;padding:1px 5px;font:inherit;color:#aeb7c5;margin-right:2px}
+
+  .info{border-left:1px solid #171b22;background:#0c0e12;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+  .info .who{display:flex;gap:10px;align-items:center}
+  .info .who .ava{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#d03f0a,#f5b942);display:grid;place-items:center;font-size:15px}
+  .info h3{margin:0;font-size:14px}
+  .info .sub2{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .kv{display:grid;grid-template-columns:76px 1fr;gap:6px 10px;font-size:12.5px}
+  .kv dt{color:var(--dim)}
+  .kv dd{margin:0;color:#d5dbe6;word-break:break-all}
+  .tagrow{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{background:#1a1f28;border:1px solid #262d39;border-radius:999px;padding:3px 9px;font-size:11.5px;color:#aab4c4}
+  .info .close{margin-left:auto}
+  .actbar{display:flex;gap:6px;align-items:center;padding:10px;border-top:1px solid #171b22;background:#0a0c10;grid-column:1/-1}
+  .act{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:8px;color:#b9c2d0;font-size:12.5px}
+  .act:hover{background:#151a22;color:#fff}
+  .act.danger:hover{background:rgba(220,60,60,.14);color:#ff8080}
+  .actbar .right{margin-left:auto;color:var(--dim);font-size:11.5px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#20262f;border:1px solid #2d3542;color:#e2e8f2;padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.22s;z-index:80;pointer-events:none}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .icon-btn{display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-size:15px;flex:none}
+
+  @media (max-width: 900px){
+    .app{grid-template-columns:1fr}
+    /* 侧栏变抽屉 */
+    .side{position:fixed;left:0;top:0;bottom:0;width:272px;z-index:60;
+      transform:translateX(-102%);transition:transform .22s ease;box-shadow:20px 0 40px rgba(0,0,0,.35)}
+    body.drawer-open .side{transform:none}
+    .drawer-mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:59;display:none}
+    body.drawer-open .drawer-mask{display:block}
+    .mobile-only{display:flex!important}
+    /* 顶栏：菜单 + 搜索 */
+    .top{padding:9px 12px;gap:8px}
+    .top .search{max-width:none}
+    .top .chips,.top #modeSeg,.top #layoutSeg,.top #btnImmersive{display:none!important}
+    /* 底部标签栏 */
+    .tabbar{display:grid!important}
+    .content{padding:0 12px 84px}
+    .album-head{padding:14px 12px 6px;gap:10px}
+    .album-head .cover{width:48px;height:48px}
+    .album-head h1{font-size:17px}
+    .album-head .acts .btn{display:none}
+    .album-head .acts #backGallery{display:inline-flex}
+    .view-head{padding:14px 12px 6px}
+    .view-head h1{font-size:18px}
+    .view-head .acts{flex-wrap:wrap}
+    .view-head .mini-search{display:none}
+    .gallery-head{padding:14px 12px 4px}
+    .gh-top h1{font-size:18px}
+    .gh-top .meta{display:none}
+    .album-grid{grid-template-columns:repeat(2,1fr);gap:10px;padding:8px 12px 40px}
+    .album-card .ac-info b{font-size:13px}
+    .grid{grid-template-columns:repeat(2,1fr)!important;gap:6px}
+    .masonry{columns:2}
+    .day{padding:10px 0 8px}
+    .day b{font-size:13.5px}
+    .settings-wrap{grid-template-columns:1fr;padding:12px 12px 90px}
+    .settings-nav{position:static;flex-direction:row;overflow:auto;gap:6px;padding-bottom:6px}
+    .settings-nav .item{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+    .settings-nav .item.active{background:var(--accent-soft)}
+    .srow{flex-wrap:wrap}
+    .srow .ctl{width:100%;justify-content:flex-start}
+    .stat-grid{grid-template-columns:repeat(2,1fr);padding:0 12px 10px}
+    .dup-card{grid-template-columns:repeat(3,1fr);gap:6px}
+    .dup-card .dm{grid-column:1/-1}
+    .rc-row{grid-template-columns:44px 1fr auto;gap:8px}
+    .rc-row .sz,.rc-row .dt{display:none}
+    .sc{}
+    /* 沉浸流：图上 + 底部信息抽屉 */
+    .immersive{grid-template-columns:1fr;grid-template-rows:1fr auto}
+    .stage img{max-width:100%;max-height:52vh}
+    .info{display:flex;max-height:44vh;border-left:0;border-top:1px solid #1a1f28;border-radius:14px 14px 0 0}
+    .info-scroll{padding:14px}
+    .actgrid{grid-template-columns:repeat(4,1fr)}
+    .float-acts{top:10px;right:10px}
+    .hint{display:none}
+    .stage .navbtn{width:30px;height:46px;font-size:15px}
+  }
+  .mobile-only{display:none}
+  .drawer-mask{display:none}
+
+  /* 底部标签栏（桌面隐藏） */
+  .tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:55;
+    grid-template-columns:repeat(5,1fr);background:rgba(17,20,26,.96);
+    border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(10px)}
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--dim);padding:4px 0}
+  .tabbar button .ti{font-size:16px;line-height:1}
+  .tabbar button.on{color:#ff9b6b}
+
+  /* ===== 实现版独有组件（沿用原型变量与风格） ===== */
+  .spinner{padding:60px;text-align:center;color:var(--dim)}
+  .card img.loaded{opacity:1}
+  .card img{opacity:0;transition:opacity .25s,transform .35s}
+  .card.sel .check{opacity:1;background:var(--accent);border-color:var(--accent);color:#fff}
+  .card.sel img{outline:2px solid var(--accent);outline-offset:-2px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#20262f;
+    border:1px solid #2d3542;color:#e2e8f2;padding:9px 14px;border-radius:9px;font-size:13px;
+    opacity:0;transition:.22s;z-index:80;pointer-events:none}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* 批量操作条 */
+  .batchbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:70;display:none;
+    align-items:center;gap:8px;background:#1a1f28;border:1px solid #2d3542;border-radius:12px;
+    padding:9px 12px;box-shadow:0 16px 40px rgba(0,0,0,.55);flex-wrap:wrap;justify-content:center}
+  .batchbar.on{display:flex}
+  .batchbar .n{font-size:12.5px;color:#ffb08a;margin-right:4px;white-space:nowrap}
+
+  /* 右键菜单 */
+  .ctxmenu{position:fixed;z-index:90;min-width:170px;background:#1a1f28;border:1px solid #2d3542;
+    border-radius:10px;padding:5px;display:none;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  .ctxmenu.on{display:block}
+  .ctxmenu button{display:flex;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:12.5px;color:#cfd8e6}
+  .ctxmenu button:hover{background:#242b36}
+  .ctxmenu button.danger{color:#ff8f8f}
+  .ctxmenu hr{border:0;border-top:1px solid #262d39;margin:4px 2px}
+
+  /* 筛选条：下拉与日期去掉原生外观 */
+  .chip select{background:transparent;border:0;color:inherit;font:inherit;outline:0;appearance:none;padding-right:2px}
+  .chip select option{background:#1b1f27;color:#e7eaf0}
+  .chip input[type=range]{accent-color:var(--accent)}
+  /* 筛选条里的日期与色块 */
+  .chip input[type=date]{background:none;border:0;color:inherit;font:inherit;outline:0;width:108px;color-scheme:dark}
+  .hue{display:inline-block;width:13px;height:13px;border-radius:50%;margin:0 2px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.25);vertical-align:-2px}
+  .hue.on{box-shadow:0 0 0 2px #ffb08a;border-color:#ffb08a}
+  .preset{margin-left:4px;padding:0 6px;border-radius:6px;background:#242b36;color:#c3cbd8;
+    font-style:normal;font-size:11px;cursor:pointer}
+  .preset:hover{background:#2f3746}
+
+  /* 通用对话框（替代原生 prompt/confirm） */
+  .dlg-mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:none;
+    align-items:center;justify-content:center}
+  .dlg-mask.on{display:flex}
+  .dlg{width:400px;max-width:92vw;background:#171b22;border:1px solid #2d3542;border-radius:14px;
+    padding:16px 18px;box-shadow:0 24px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px}
+  .dlg h3{margin:0;font-size:15px}
+  .dlg .msg{color:var(--muted);font-size:13px;line-height:1.65;white-space:pre-wrap}
+  .dlg label{display:grid;grid-template-columns:84px 1fr;gap:8px;align-items:center;
+    font-size:12.5px;color:var(--muted)}
+  .dlg input,.dlg select,.dlg textarea{background:#12151b;border:1px solid var(--line);border-radius:8px;
+    color:var(--text);padding:7px 9px;font:inherit;font-size:13px;outline:0;width:100%}
+  .dlg input:focus,.dlg select:focus,.dlg textarea:focus{border-color:#3a4353}
+  .dlg .choices{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}
+  .dlg .choice{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);
+    color:var(--text);text-align:left;font-size:13px;cursor:pointer;display:flex;gap:8px;align-items:center}
+  .dlg .choice:hover{border-color:rgba(208,63,10,.6);color:#ffb08a}
+  .dlg .choice .k{margin-left:auto;color:var(--dim);font-size:11.5px}
+  .dlg .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
+
+  /* 图标选择 */
+  .ip-grid{display:flex;flex-wrap:wrap;gap:4px;max-height:132px;overflow:auto;margin-top:6px}
+  .ip{width:28px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--panel-2);
+    color:var(--text);display:grid;place-items:center;font-size:15px;cursor:pointer;padding:0}
+  .ip:hover{border-color:#3a4356}
+  .ip.on{border-color:var(--accent);color:#ffb08a;background:var(--accent-soft)}
+  .dlg label.lab-block{display:block}
+  .dlg label.lab-block > .lb{display:block;margin-bottom:2px}
+
+  /* 标签选择器 */
+  .tp{display:flex;flex-direction:column;gap:8px}
+  .tp input{width:100%}
+  .tp-list{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto}
+  .tp-list .tp-el{border:1px solid var(--line);background:var(--panel-2);color:var(--muted);
+    border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+  .tp-list .tp-el.on{background:var(--accent-soft);color:#ffb08a;box-shadow:inset 0 0 0 2px var(--accent)}
+  .tp-list .tp-el span{opacity:.6;margin-left:5px;font-size:11px}
+  .tp-empty{color:var(--dim);font-size:12.5px}
+  .tp-chosen{color:var(--dim);font-size:11.5px}
+
+  /* 智能相册规则编辑器 */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:95;display:none;align-items:center;justify-content:center}
+  .modal.on{display:flex}
+  .modal-card{width:440px;max-width:92vw;background:#171b22;border:1px solid #2d3542;border-radius:14px;
+    padding:16px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .modal-card h3{margin:0;font-size:15px}
+  .modal-card label{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+  .modal-card input,.modal-card select{background:#12151b;border:1px solid var(--line);border-radius:8px;
+    color:var(--text);padding:6px 9px;font:inherit;font-size:12.5px;outline:0;width:100%}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+  #rulePreview{font-size:12.5px;color:var(--dim);min-height:18px}
+
+  /* 相册卡片占位 / 相册页头占位 */
+  .album-card .ph{width:100%;height:100%;display:grid;place-items:center;color:var(--dim);font-size:26px}
+  .album-head .ph{width:64px;height:64px;border-radius:12px;background:#1a1e26;display:grid;place-items:center;color:var(--dim)}
+
+  /* 视图标签页 */
+  .viewtabs{display:flex;align-items:center;gap:6px;padding:6px 18px;border-bottom:1px solid var(--line);
+    background:var(--panel);overflow-x:auto;overflow-y:hidden;min-height:42px}
+  .viewtabs .vt{display:flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid var(--line);
+    border-radius:8px 8px 0 0;border-bottom:0;background:var(--panel-2);color:var(--muted);
+    font-size:12.5px;white-space:nowrap;cursor:pointer;max-width:220px}
+  .viewtabs .vt:hover{color:var(--text)}
+  .viewtabs .vt.on{background:var(--bg);color:#ffb08a;border-color:var(--line);
+    box-shadow:inset 0 2px 0 var(--accent)}
+  .viewtabs .vt .nm{overflow:hidden;text-overflow:ellipsis}
+  .viewtabs .vt .x{opacity:.55;font-size:12px;line-height:1;padding:0 1px}
+  .viewtabs .vt .x:hover{opacity:1;color:#ff8f8f}
+  .viewtabs .vt.new{max-width:none;padding:5px 10px;color:var(--dim)}
+  .viewtabs .vt.new:hover{color:#ffb08a}
+
+  /* 顶栏筛选 chip */
+  .top .chips{flex:1;min-width:0}
+  .top .chip{font-size:12px}
+  /* 搜索联想 */
+  .search{position:relative}
+  .suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#1a1f28;border:1px solid #2d3542;
+    border-radius:10px;padding:5px;display:none;z-index:60;max-height:260px;overflow:auto;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  .suggest.on{display:block}
+  .suggest .sg{display:flex;gap:8px;align-items:center;padding:7px 9px;border-radius:7px;font-size:12.5px;
+    color:#cfd8e6;cursor:pointer}
+  .suggest .sg:hover{background:#242b36}
+  .suggest .sg .k{color:var(--dim);font-size:11px;margin-left:auto}
+  /* 文件夹树 */
+  .folders-wrap{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+  .ftree{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px;max-height:70vh;overflow:auto}
+  .ftree .fnode{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:7px;cursor:pointer;
+    font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ftree .fnode:hover{background:var(--panel-2);color:var(--text)}
+  .ftree .fnode.on{background:var(--accent-soft);color:#ffb08a}
+  .ftree .fnode .car{width:10px;color:var(--dim)}
+  .ftree .fnode .n{overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:900px){ .folders-wrap{grid-template-columns:1fr} .ftree{max-height:34vh} }
+  /* 令牌行 */
+  .token{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:8px 0;border-top:1px solid #1d222b}
+
+  /* 内容区内的标题自己带 padding，避免和 content 叠加 */
+  .content .view-head{padding-left:0;padding-right:0}
+  .content .gallery-head{padding-left:0;padding-right:0}
+  .content .album-head{padding-left:0;padding-right:0}
+  .content .album-grid{padding-left:0;padding-right:0}
+
+  /* 回收站行（实现版用 .row） */
+  .row{display:grid;grid-template-columns:56px 1fr 90px 130px auto;gap:12px;align-items:center;
+    padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:8px}
+  .row img{width:56px;height:56px;object-fit:cover;border-radius:7px}
+  .row .n{font-size:13px}
+  .row .p{color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .sz,.row .dt{color:var(--dim);font-size:12px;text-align:right}
+  .chipbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 0 12px}
+  /* 沉浸流操作区在信息面板底部 */
+  .info .actgrid{position:sticky;bottom:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="dot"></span><span class="bt">本地图库</span></div>
+    <nav class="nav">
+      <div class="item" data-nav="timeline"><span class="ic">◷</span><span data-i18n="nav.timeline">时间线</span></div>
+      <h6 class="sect-link" data-nav="gallery" title="查看全部相册">
+        <span class="ic">▦</span><span class="lbl" data-i18n="sec.albums">全部相册</span>
+        <span class="cnt" id="albumCount"></span>
+      </h6>
+      <div id="albumTree"></div>
+      <h6 class="sect-link" data-nav="folders" title="浏览文件夹">
+        <span class="ic">▤</span><span class="lbl" data-i18n="sec.roots">文件夹</span>
+      </h6>
+      <div id="rootList"></div>
+      <h6 class="sect-label" data-i18n="sec.other">其他</h6>
+
+      <div class="item" data-nav="tags"><span class="ic">#</span><span data-i18n="nav.tags">标签</span></div>
+      <div class="item" data-nav="dupes"><span class="ic">⧉</span><span data-i18n="nav.dupes">重复图</span></div>
+      <div class="item" data-nav="recycle"><span class="ic">♻</span><span data-i18n="nav.recycle">回收站</span></div>
+    </nav>
+    <div class="side-foot">
+      <div class="item" data-nav="stats"><span class="ic">▥</span><span data-i18n="nav.stats">统计</span></div>
+      <div class="item" data-nav="settings"><span class="ic">⚙</span><span data-i18n="nav.settings">设置</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="top">
+      <button class="btn mobile-only" id="menuBtn" aria-label="菜单">☰</button>
+      <button class="btn nav-toggle" id="navToggle" title="收起 / 展开侧栏（桌面）">«</button>
+      <div class="search">🔍 <input id="searchInput" placeholder="搜索图片 / 相册 / 标签（回车）" />
+        <div class="suggest" id="suggest"></div>
+      </div>
+      <div class="chips" id="topChips"></div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="album" class="on">相册</button>
+        <button data-mode="manage">文件夹</button>
+      </div>
+      <div class="seg" id="layoutSeg">
+        <button data-layout="timeline" class="on">时间线</button>
+        <button data-layout="grid">网格</button>
+        <button data-layout="masonry">瀑布流</button>
+      </div>
+      <button class="btn primary" id="btnImmersive">▶ 沉浸流 <span style="opacity:.7">F</span></button>
+      <button class="btn" id="scanBtn">扫描</button>
+    </div>
+    <div class="viewtabs" id="viewTabs"></div>
+    <div class="scan" id="scanBanner" style="display:none">
+      <span id="scanText">正在扫描…</span>
+      <span class="bar"><i id="scanBar" style="width:2%"></i></span>
+      <span id="scanEta"></span>
+      <button class="btn" id="scanPause" style="padding:3px 9px;font-size:12px">暂停</button>
+      <button class="btn" id="scanHide" style="padding:3px 9px;font-size:12px">隐藏</button>
+    </div>
+    <div class="content" id="content"><div class="spinner">加载中…</div></div>
+  </div>
+</div>
+
+<div class="drawer-mask" id="drawerMask"></div>
+
+<nav class="tabbar" id="tabbar">
+  <button data-tab="timeline"><span>◷</span><span data-i18n="tab.timeline">时间线</span></button>
+  <button data-tab="gallery"><span>▦</span><span data-i18n="tab.albums">相册</span></button>
+  <button data-tab="tags"><span>#</span><span data-i18n="tab.tags">标签</span></button>
+  <button data-tab="search"><span>🔍</span><span data-i18n="tab.search">搜索</span></button>
+  <button data-tab="settings"><span>⚙</span><span data-i18n="tab.settings">设置</span></button>
+</nav>
+
+<div class="immersive" id="immersive">
+  <div class="stage">
+    <span class="counter" id="counter"></span>
+    <div class="float-acts">
+      <button id="floatFav" title="收藏">♡</button>
+      <button id="floatStar" title="打分">★</button>
+      <button id="floatClose" title="关闭">✕</button>
+    </div>
+    <button class="navbtn l" id="prevBtn">‹</button>
+    <img id="bigImg" src="" alt="" />
+    <video id="bigVideo" controls playsinline preload="metadata" style="display:none;max-width:100%;max-height:100%"></video>
+    <button class="navbtn r" id="nextBtn">›</button>
+  </div>
+  <aside class="info">
+    <div class="info-scroll">
+      <div>
+        <h3 id="infoTitle"></h3>
+        <div class="sub2" id="infoSub"></div>
+      </div>
+      <dl class="kv" id="kv"></dl>
+      <div><div style="color:var(--dim);font-size:11.5px;margin-bottom:6px">所属相册</div>
+        <div class="tagrow" id="infoAlbums"></div></div>
+      <div><div style="color:var(--dim);font-size:11.5px;margin-bottom:6px">标签</div>
+        <div class="tagrow" id="infoTags" title="点击编辑标签" style="cursor:pointer"></div></div>
+    </div>
+    <div class="actgrid">
+      <button class="act" id="actFav">♡ 收藏</button>
+      <button class="act" id="actStar">★ 0</button>
+      <button class="act" id="actAdd">＋ 入册</button>
+      <button class="act" id="actSimilar">≈ 相似</button>
+      <button class="act" id="actCopy">⧉ 复制</button>
+      <button class="act" id="actLocate">▢ 打开路径</button>
+      <button class="act" id="actRecycle">♻ 删除</button>
+      <button class="act" id="actPrev">‹ 上一张</button>
+      <button class="act" id="actRaw">▣ 原图</button>
+      <button class="act" id="actClose">✕ 关闭</button>
+    </div>
+  </aside>
+</div>
+<div class="ctxmenu" id="ctxmenu"></div>
+
+<div class="modal" id="ruleModal">
+  <div class="modal-card">
+    <h3 id="ruleTitle">智能相册</h3>
+    <label>名称 <input id="ruleName" placeholder="例如：最近 30 天横图" /></label>
+    <label>目录 <select id="ruleRoot"><option value="">不限</option></select></label>
+    <label>相机 <select id="ruleCamera"><option value="">不限</option></select></label>
+    <label>格式 <select id="ruleFormat"><option value="">不限</option></select></label>
+    <label>标签 <select id="ruleTag"><option value="">不限</option></select></label>
+    <label>星级 <select id="ruleStars"><option value="0">不限</option><option value="3">≥3 星</option><option value="4">≥4 星</option><option value="5">5 星</option></select></label>
+    <label>色系 <select id="ruleHue"><option value="">不限</option><option value="0">红</option><option value="1">橙</option><option value="2">黄</option><option value="3">绿</option><option value="4">青</option><option value="5">蓝</option><option value="6">紫</option><option value="7">粉</option></select></label>
+    <label>日期 <span style="display:flex;gap:6px"><input type="date" id="ruleFrom" /><input type="date" id="ruleTo" /></span></label>
+    <div id="rulePreview">点「预览命中」看看有多少张</div>
+    <div class="modal-actions">
+      <button class="btn" id="rulePreviewBtn">预览命中</button>
+      <button class="btn" id="ruleCancel">取消</button>
+      <button class="btn primary" id="ruleSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg-mask" id="dlgMask">
+  <div class="dlg">
+    <h3 id="dlgTitle"></h3>
+    <div id="dlgBody"></div>
+    <div class="actions">
+      <button class="btn" id="dlgCancel">取消</button>
+      <button class="btn primary" id="dlgOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="batchbar" id="batchbar">
+  <span class="n" id="batchCount">已选 0 张</span>
+  <button class="btn" id="bAdd">＋ 加入相册</button>
+  <button class="btn" id="bTag"># 编辑标签</button>
+  <button class="btn" id="bFav">♡ 收藏</button>
+  <button class="btn" id="bStar">★ 打分</button>
+  <button class="btn danger" id="bRecycle">♻ 删除</button>
+  <button class="btn" id="bClear">取消选择</button>
+</div>
+
+<script>
+const API = "/api/v1";
+const $ = (s) => document.querySelector(s);
+
+/* ---------------- 轻量 i18n（外壳文案；深层说明仍为中文） ---------------- */
+const I18N = {
+  zh: {
+    "nav.timeline": "时间线", "nav.albums": "全部相册", "nav.folders": "文件夹",
+    "nav.tags": "标签", "nav.dupes": "重复图", "nav.recycle": "回收站",
+    "nav.stats": "统计", "nav.settings": "设置",
+    "sec.albums": "全部相册", "sec.roots": "文件夹", "sec.other": "其他",
+    "tab.timeline": "时间线", "tab.albums": "相册", "tab.tags": "标签",
+    "tab.search": "搜索", "tab.settings": "设置",
+    "search.placeholder": "搜索图片 / 相册 / 标签（回车）",
+    "btn.scan": "扫描",
+    "title.gallery": "全部相册", "title.timeline": "时间线", "title.folders": "文件夹",
+    "title.tags": "标签", "title.dupes": "重复与相似", "title.recycle": "回收站",
+    "title.stats": "统计", "title.settings": "设置",
+    "btn.newAlbum": "＋ 新建相册", "btn.smartAlbum": "◇ 智能相册", "btn.back": "← 全部相册",
+  },
+  en: {
+    "nav.timeline": "Timeline", "nav.albums": "All albums", "nav.folders": "Folders",
+    "nav.tags": "Tags", "nav.dupes": "Duplicates", "nav.recycle": "Recycle bin",
+    "nav.stats": "Stats", "nav.settings": "Settings",
+    "sec.albums": "All albums", "sec.roots": "Folders", "sec.other": "More",
+    "tab.timeline": "Timeline", "tab.albums": "Albums", "tab.tags": "Tags",
+    "tab.search": "Search", "tab.settings": "Settings",
+    "search.placeholder": "Search photos / albums / tags (Enter)",
+    "btn.scan": "Scan",
+    "title.gallery": "All albums", "title.timeline": "Timeline", "title.folders": "Folders",
+    "title.tags": "Tags", "title.dupes": "Duplicates & similar", "title.recycle": "Recycle bin",
+    "title.stats": "Stats", "title.settings": "Settings",
+    "btn.newAlbum": "＋ New album", "btn.smartAlbum": "◇ Smart album", "btn.back": "← All albums",
+  },
+};
+
+function lang() {
+  return S.settings.lang === "English" ? "en" : "zh";
+}
+function t(key) {
+  return (I18N[lang()] && I18N[lang()][key]) || I18N.zh[key] || key;
+}
+function applyLang() {
+  document.documentElement.lang = lang() === "en" ? "en" : "zh-CN";
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  const input = document.querySelector(".search input");
+  if (input) input.placeholder = t("search.placeholder");
+  const scan = document.querySelector("#scanBtn");
+  if (scan) scan.textContent = t("btn.scan");
+}
+const S = {
+  view: "gallery", albumId: null, albumName: "", q: "", photos: [], index: 0,
+  mode: "album", layout: "timeline",
+  settings: {}, roots: [], albums: [], selected: new Set(),
+  filters: { root: "", dir: "", format: "", camera: "", tag: "", album_id: "", date_from: "", date_to: "", favorite: false, min_stars: 0, hue: "", ratio: "" },
+  sort: "taken_desc", collapse: false, albumSort: "recent", albumType: "all",
+};
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, {
+    headers: { "Content-Type": "application/json" },
+    ...opts,
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { detail = (await res.json()).detail || detail; } catch (e) {}
+    throw new Error(detail);
+  }
+  return res.json();
+}
+
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("on");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("on"), 1800);
+}
+
+const fmtDate = (iso) => {
+  if (!iso) return "未知日期";
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  const wd = "日一二三四五六"[new Date(iso.slice(0, 10)).getDay()];
+  return `${y} 年 ${+m} 月 ${+d} 日 · 周${wd}`;
+};
+function fmtCount(n) {
+  const value = Number(n) || 0;
+  if (value >= 10000) {
+    const w = value / 10000;
+    return `${w >= 100 ? Math.round(w) : w.toFixed(1).replace(/\.0$/, "")}w`;
+  }
+  return value.toLocaleString("en-US");
+}
+
+const humanSize = (b) => {
+  if (!b) return "0 B";
+  const u = ["B", "KB", "MB", "GB"];
+  let i = 0, v = b;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return `${v.toFixed(i ? 1 : 0)} ${u[i]}`;
+};
+
+function fmtDuration(seconds) {
+  const total = Math.round(Number(seconds) || 0);
+  if (!total) return "";
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function starRow(n) {
+  return [1, 2, 3, 4, 5].map((i) => `<i class="${i <= (n || 0) ? "on" : ""}" data-setstar="${i}">★</i>`).join("");
+}
+
+function photoCard(p) {
+  const sel = S.selected.has(p.id);
+  const size = String(S.settings.thumb || "256") === "512" ? 512 : 256;
+  const full = p.thumb.replace("size=256", `size=${size}`);
+  const lqip = p.thumb.replace("size=256", "size=32");
+  const loaded = S.settings.lqip === false ? "loaded" : "";
+  const dup = p.dup ? `<span class="dup" data-dup="${p.id}" title="点击查看重复项">×${p.dup}</span>` : "";
+  const fav = `<span class="fav ${p.favorite ? "on" : ""}" data-hfav="${p.id}">${p.favorite ? "♥" : "♡"}</span>`;
+  const day = (p.taken_at || p.date || "").slice(5, 10);
+  const stars = `<div class="stars ${p.stars ? "always" : ""}" data-hstars="${p.id}">${starRow(p.stars)}</div>`;
+  if (S.mode === "manage") {
+    return `<div class="cell" data-photo="${p.id}">
+      <div class="card ${sel ? "sel" : ""}" draggable="true">
+        <img loading="lazy" src="${full}" alt="" class="${loaded}"
+             style="background:url('${lqip}') center/cover"
+             onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')" />
+        <div class="check">✓</div>
+        <div class="veil"></div>
+      </div>
+      <div class="fileline"><b title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</b>
+        <span>${humanSize(p.size)} · ${day}</span></div>
+    </div>`;
+  }
+  return `<div class="card ${sel ? "sel" : ""}" data-photo="${p.id}" draggable="true">
+    <img loading="lazy" src="${full}" alt="" class="${loaded}"
+         style="background:url('${lqip}') center/cover"
+         onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')" />
+    ${p.is_video ? `<span class="vid">▶ ${fmtDuration(p.duration)}</span>` : ""}
+    ${p.distance != null ? `<span class="dup" style="left:auto;right:8px">距离 ${p.distance}</span>` : ""}
+    ${dup}${fav}${stars}
+    <div class="veil"></div>
+    <span class="hover-date">${day}</span>
+    <button class="more" data-more="${p.id}" title="更多操作">⋯</button>
+    <div class="check">✓</div>
+  </div>`;
+}
+
+function queryString(extra = {}) {
+  const f = S.filters;
+  const params = new URLSearchParams();
+  if (S.q) params.set("q", S.q);
+  if (f.root) params.set("root", f.root);
+  if (f.dir) params.set("dir", f.dir);
+  if (f.format) params.set("format", f.format);
+  if (f.camera) params.set("camera", f.camera);
+  if (f.tag) params.set("tag", f.tag);
+  if (f.album_id) params.set("album_id", f.album_id);
+  if (f.date_from) params.set("date_from", f.date_from);
+  if (f.date_to) params.set("date_to", f.date_to);
+  if (f.favorite) params.set("favorite", "1");
+  if (f.min_stars) params.set("min_stars", String(f.min_stars));
+  if (f.hue) params.set("hue", f.hue);
+  if (f.ratio) params.set("ratio", f.ratio);
+  params.set("sort", S.sort);
+  if (S.collapse) params.set("collapse", "1");
+  Object.entries(extra).forEach(([k, v]) => params.set(k, v));
+  return params;
+}
+
+function filtersHtml() {
+  const f = S.filters;
+  const roots = S.roots.map(
+    (r) => `<option value="${escapeHtml(r.path)}" ${f.root === r.path ? "selected" : ""}>${escapeHtml(r.name)}</option>`
+  ).join("");
+  const formats = ["JPEG", "PNG", "HEIC", "TIFF", "WEBP", "AVIF", "GIF", "BMP", "JXL", "RAW", "MP4", "MOV", "WEBM", "MKV"];
+  const hues = [["红", "#d9483b"], ["橙", "#e8873a"], ["黄", "#e3c53f"], ["绿", "#5aa85a"],
+                ["青", "#3fb3b3"], ["蓝", "#4a7fd4"], ["紫", "#8b5cd6"], ["粉", "#d96a9c"],
+                ["棕", "#8a6242"], ["黑", "#2b2f36"], ["白", "#d8dde5"], ["灰", "#7d8794"]];
+  const cameras = (S.cameras || []).filter((c) => c && c !== "未知");
+  const tags = (S.tags || []).filter((t) => t.type === "custom");
+  const albums = S.albums || [];
+  return `<div class="chipbar">
+    <span class="chip ${f.root ? "on" : ""}">来源
+      <select data-filter="root"><option value="">全部</option>${roots}</select></span>
+    <span class="chip ${f.format ? "on" : ""}">格式
+      <select data-filter="format"><option value="">全部</option>${formats.map(
+        (x) => `<option ${f.format === x ? "selected" : ""}>${x}</option>`).join("")}</select></span>
+    <span class="chip ${f.camera ? "on" : ""}">设备
+      <select data-filter="camera"><option value="">全部</option>${cameras.map(
+        (c) => `<option ${f.camera === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}</select></span>
+    <span class="chip ${f.tag ? "on" : ""}">标签
+      <select data-filter="tag"><option value="">全部</option>${tags.slice(0, 40).map(
+        (t) => `<option ${f.tag === t.name ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}</select></span>
+    <span class="chip ${f.album_id ? "on" : ""}">相册
+      <select data-filter="album_id"><option value="">全部</option>${albums.map(
+        (a) => `<option value="${a.id}" ${String(f.album_id) === String(a.id) ? "selected" : ""}>${escapeHtml(a.name)}</option>`).join("")}</select></span>
+    <span class="chip ${f.min_stars ? "on" : ""}">星级
+      <select data-filter="min_stars"><option value="0">不限</option>${[5, 4, 3, 2, 1].map(
+        (n) => `<option value="${n}" ${f.min_stars === n ? "selected" : ""}>≥ ${n} 星</option>`).join("")}</select></span>
+    <span class="chip ${f.favorite ? "on" : ""}" data-toggle-fav>♥ 仅收藏</span>
+    <span class="chip ${f.ratio ? "on" : ""}">比例
+      <select data-filter="ratio"><option value="">不限</option>
+        <option value="landscape" ${f.ratio === "landscape" ? "selected" : ""}>横图</option>
+        <option value="portrait" ${f.ratio === "portrait" ? "selected" : ""}>竖图</option>
+        <option value="square" ${f.ratio === "square" ? "selected" : ""}>方图</option>
+      </select></span>
+    <span class="chip ${f.date_from || f.date_to ? "on" : ""}">日期
+      <input type="date" data-filter="date_from" value="${f.date_from || ""}" />
+      ~
+      <input type="date" data-filter="date_to" value="${f.date_to || ""}" />
+      <i class="preset" data-preset="30">30天</i><i class="preset" data-preset="90">90天</i><i class="preset" data-preset="year">今年</i></span>
+    <span class="chip ${f.hue ? "on" : ""}">颜色
+      ${hues.map(([name, hex], i) => `<i class="hue ${String(f.hue) === String(i) ? "on" : ""}"
+        data-hue="${i}" title="${name}" style="background:${hex}"></i>`).join("")}</span>
+    <span class="chip">排序
+      <select data-sort>
+        ${[["taken_desc", "拍摄时间 ↓"], ["taken_asc", "拍摄时间 ↑"], ["added_desc", "加入时间 ↓"],
+           ["name_asc", "文件名"], ["size_desc", "大小 ↓"], ["stars_desc", "星级 ↓"]].map(
+          ([v, t]) => `<option value="${v}" ${S.sort === v ? "selected" : ""}>${t}</option>`).join("")}
+      </select></span>
+    <span class="chip ${S.collapse ? "on" : ""}" data-toggle-collapse>折叠重复</span>
+    <span class="chip" data-save-smart>存为智能相册</span>
+    ${Object.values(f).some((v) => v) ? `<span class="chip" data-clear-filters>清空筛选 ✕</span>` : ""}
+  </div>`;
+}
+
+function bindFilterBar() {
+  document.querySelectorAll("[data-filter]").forEach((el) => {
+    el.onchange = () => {
+      const key = el.dataset.filter;
+      let value = el.value;
+      if (key === "min_stars") value = +value;
+      S.filters[key] = value;
+      render();
+    };
+  });
+  const fav = document.querySelector("[data-toggle-fav]");
+  if (fav) fav.onclick = () => { S.filters.favorite = !S.filters.favorite; render(); };
+  const col = document.querySelector("[data-toggle-collapse]");
+  if (col) col.onclick = () => { S.collapse = !S.collapse; render(); };
+  const sort = document.querySelector("[data-sort]");
+  if (sort) sort.onchange = () => { S.sort = sort.value; render(); };
+  document.querySelectorAll("[data-hue]").forEach((el) => {
+    el.onclick = () => {
+      S.filters.hue = String(S.filters.hue) === el.dataset.hue ? "" : el.dataset.hue;
+      render();
+    };
+  });
+  document.querySelectorAll("[data-preset]").forEach((el) => {
+    el.onclick = () => {
+      const kind = el.dataset.preset;
+      const today = new Date();
+      let from;
+      if (kind === "year") from = new Date(today.getFullYear(), 0, 1);
+      else from = new Date(today.getTime() - (+kind) * 86400000);
+      const iso = (d) => d.toISOString().slice(0, 10);
+      S.filters.date_from = iso(from);
+      S.filters.date_to = iso(today);
+      render();
+    };
+  });
+  const saveSmart = document.querySelector("[data-save-smart]");
+  if (saveSmart) saveSmart.onclick = async () => {
+    const f = S.filters;
+    const rule = {};
+    if (f.camera) rule.camera = [f.camera];
+    if (f.format) rule.formats = [f.format];
+    if (f.tag) rule.tags = [f.tag];
+    if (f.hue) rule.hue = [+f.hue];
+    if (f.min_stars) rule.rating = { min_stars: +f.min_stars };
+    if (f.favorite) rule.rating = { ...(rule.rating || {}), favorite: true };
+    if (f.date_from || f.date_to) rule.date = { from: f.date_from || null, to: f.date_to || null };
+    if (f.ratio) rule.size = { ratio: f.ratio };
+    if (!Object.keys(rule).length) return toast("先设置一些筛选条件");
+    const name = await uiPrompt("保存为智能相册", "我的筛选", "名称");
+    if (!name) return;
+    await api("/albums", { method: "POST", body: JSON.stringify({ name, kind: "smart", rule }) });
+    S.albums = [];
+    toast("已保存为智能相册");
+    render();
+  };
+  const clear = document.querySelector("[data-clear-filters]");
+  if (clear) clear.onclick = () => {
+    S.filters = { root: "", format: "", date_from: "", favorite: false, min_stars: 0, hue: "", ratio: "" };
+    render();
+  };
+}
+
+function timelineHtml(photos) {
+  const layout = S.layout || "timeline";
+  if (layout === "masonry") {
+    return `<div class="masonry">${photos.map((p) => photoCard(p)).join("")}</div>`;
+  }
+  if (layout === "grid") {
+    return `<div class="grid">${photos.map((p) => photoCard(p)).join("")}</div>`;
+  }
+  const byMonth = String(S.settings.bucket || "天") === "月";
+  const groups = new Map();
+  photos.forEach((p) => {
+    const raw = (p.taken_at || p.date || "").slice(0, 10);
+    const key = byMonth ? raw.slice(0, 7) : raw || "未知";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  });
+  let html = "";
+  [...groups.entries()]
+    .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+    .forEach(([date, items]) => {
+      const label = byMonth ? `${date.slice(0, 4)} 年 ${+date.slice(5, 7)} 月` : fmtDate(date);
+      html += `<div class="day"><b>${label}</b><span>${items.length} 张</span></div>
+               <div class="grid">${items.map((p) => photoCard(p)).join("")}</div>`;
+    });
+  return html || `<div class="empty">还没有图片<br/>
+    <span style="font-size:12.5px">先登记一个文件夹，扫描后图片会出现在这里</span><br/>
+    <button class="btn" data-go="settings">去设置添加根目录</button></div>`;
+}
+
+/* ---------------- 视图 ---------------- */
+/* ---------------- 视图标签页 ---------------- */
+const TABS_KEY = "iib.viewtabs";
+
+function tabTitle(st) {
+  if (st.q) return `搜索：${st.q}`;
+  if (st.view === "album" && st.albumName) return st.albumName;
+  if (st.view === "folders") return st.folderPath ? basename(st.folderPath) : "文件夹";
+  const names = {
+    timeline: "时间线", gallery: "全部相册", tags: "标签", dupes: "重复与相似",
+    recycle: "回收站", stats: "统计", settings: "设置", roots: "来源",
+  };
+  if (st.view === "search") return `搜索：${st.q || ""}`;
+  return names[st.view] || "图库";
+}
+
+function currentTabState() {
+  return {
+    view: S.view,
+    albumId: S.albumId || null,
+    albumName: S.albumName || "",
+    folderPath: S.folderPath || "",
+    q: S.q || "",
+    sort: S.sort,
+    layout: S.layout,
+    mode: S.mode,
+    albumOrder: S.albumOrder || "taken",
+    filters: { ...S.filters },
+    scrollTop: ($("#content") || {}).scrollTop || 0,
+  };
+}
+
+function applyTabState(st) {
+  S.view = st.view;
+  S.albumId = st.albumId || null;
+  S.albumName = st.albumName || "";
+  S.folderPath = st.folderPath || "";
+  S.q = st.q || "";
+  S.sort = st.sort || "taken_desc";
+  S.layout = st.layout || "timeline";
+  S.mode = st.mode || "album";
+  S.albumOrder = st.albumOrder || "taken";
+  S.filters = { ...(st.filters || {}) };
+  S.selected = new Set();
+}
+
+function activeTab() {
+  return (S.tabs || []).find((x) => x.id === S.activeTabId) || null;
+}
+
+function syncActiveTab() {
+  const tab = activeTab();
+  if (!tab) return;
+  tab.state = { ...currentTabState(), scrollTop: 0 };
+  tab.title = tabTitle(tab.state);
+  saveTabs();
+  renderTabs();
+}
+
+function saveTabs() {
+  try {
+    localStorage.setItem(TABS_KEY, JSON.stringify({
+      active: S.activeTabId,
+      tabs: (S.tabs || []).map((x) => ({ id: x.id, title: x.title, state: x.state })),
+    }));
+  } catch (e) { /* 忽略 */ }
+}
+
+function renderTabs() {
+  const box = $("#viewTabs");
+  if (!box) return;
+  box.innerHTML = (S.tabs || []).map((tab) => `
+    <div class="vt ${tab.id === S.activeTabId ? "on" : ""}" data-tab-id="${tab.id}" title="${escapeHtml(tab.title)}">
+      <span class="nm">${escapeHtml(tab.title || "标签页")}</span>
+      ${(S.tabs || []).length > 1 ? `<span class="x" data-tab-close="${tab.id}">✕</span>` : ""}
+    </div>`).join("") + `<div class="vt new" id="tabNew" title="新标签页">＋</div>`;
+
+  box.querySelectorAll("[data-tab-id]").forEach((el) => {
+    el.onclick = (e) => {
+      if (e.target.dataset.tabClose) return;
+      if (+el.dataset.tabId === S.activeTabId) return;
+      const cur = activeTab();
+      if (cur) cur.state = { ...currentTabState(), scrollTop: $("#content").scrollTop };
+      S.activeTabId = +el.dataset.tabId;
+      const next = activeTab();
+      if (next) applyTabState(next.state);
+      saveTabs();
+      render();
+    };
+  });
+  box.querySelectorAll("[data-tab-close]").forEach((el) => {
+    el.onclick = (e) => {
+      e.stopPropagation();
+      const id = +el.dataset.tabClose;
+      S.tabs = S.tabs.filter((x) => x.id !== id);
+      if (S.activeTabId === id) {
+        S.activeTabId = S.tabs[0].id;
+        applyTabState(S.tabs[0].state);
+      }
+      saveTabs();
+      render();
+    };
+  });
+  const plus = $("#tabNew");
+  if (plus) plus.onclick = () => {
+    if ((S.tabs || []).length >= 12) return toast("最多 12 个标签页");
+    const cur = activeTab();
+    if (cur) cur.state = { ...currentTabState(), scrollTop: $("#content").scrollTop };
+    const id = Date.now();
+    S.tabs.push({ id, title: tabTitle(currentTabState()), state: currentTabState() });
+    S.activeTabId = id;
+    saveTabs();
+    render();
+  };
+}
+
+function openInNewTab(patch) {
+  if ((S.tabs || []).length >= 12) return toast("最多 12 个标签页");
+  const cur = activeTab();
+  if (cur) cur.state = { ...currentTabState(), scrollTop: $("#content").scrollTop };
+  const merged = { ...currentTabState(), scrollTop: 0, ...patch };
+  const id = Date.now();
+  S.tabs.push({ id, title: tabTitle(merged), state: merged });
+  S.activeTabId = id;
+  applyTabState(merged);
+  saveTabs();
+  render();
+}
+
+function initTabs() {
+  S.tabs = [];
+  S.activeTabId = null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(TABS_KEY) || "null");
+    if (saved && Array.isArray(saved.tabs) && saved.tabs.length) {
+      S.tabs = saved.tabs;
+      S.activeTabId = saved.active && saved.tabs.some((x) => x.id === saved.active)
+        ? saved.active : saved.tabs[0].id;
+      const tab = activeTab();
+      if (tab) applyTabState(tab.state);
+      return;
+    }
+  } catch (e) { /* 忽略 */ }
+  const id = Date.now();
+  const st = { ...currentTabState(), scrollTop: 0 };
+  S.tabs = [{ id, title: tabTitle(st), state: st }];
+  S.activeTabId = id;
+}
+
+/* ---------------- 数据层：改完数据统一刷新 ---------------- */
+let _refreshTimer = null;
+
+function refreshData() {
+  clearTimeout(_refreshTimer);
+  _refreshTimer = setTimeout(async () => {
+    await render();
+    await refreshImmersive();
+  }, 0);
+}
+
+async function refreshImmersive() {
+  if (!$("#immersive").classList.contains("open")) return;
+  const current = immersiveList[S.index];
+  if (!current) return;
+  try {
+    const fresh = await api(`/photos/${current.id}`);
+    Object.assign(current, fresh);
+    paint();
+  } catch (err) { /* 忽略 */ }
+}
+
+async function render() {
+  const view = S.view;
+  syncTab();
+  syncTopSeg();
+  document.getElementById("content").style.setProperty("--thumb", `${S.settings.density || 190}px`);
+  $("#content").innerHTML = `<div class="spinner">加载中…</div>`;
+  try {
+    if (view === "gallery") return await viewGallery();
+    if (view === "album") return await viewAlbum();
+    if (view === "timeline") return await viewTimeline();
+    if (view === "folders") return await viewFolders();
+    if (view === "search") return await viewSearch();
+    if (view === "tags") return await viewTags();
+    if (view === "dupes") return await viewDupes();
+    if (view === "recycle") return await viewRecycle();
+    if (view === "stats") return await viewStats();
+    if (view === "settings") return await viewSettings();
+    if (view === "roots") return await viewRoots();
+  } catch (err) {
+    $("#content").innerHTML = `<div class="empty">出错了：${err.message}</div>`;
+  } finally {
+    syncTopSeg();
+    renderTopChips();
+    syncNavActive();
+    syncActiveTab();
+    refreshImmersive();
+    const tab = activeTab();
+    if (tab && tab.state && tab.state.scrollTop) {
+      const el = $("#content");
+      requestAnimationFrame(() => { el.scrollTop = tab.state.scrollTop || 0; });
+      tab.state.scrollTop = 0;
+    }
+  }
+}
+
+async function loadAlbums() {
+  const data = await api("/albums");
+  S.albums = data.items;
+  $("#albumCount").textContent = data.items.length;
+
+  const byParent = new Map();
+  data.items.forEach((a) => {
+    const key = a.parent_id || 0;
+    if (!byParent.has(key)) byParent.set(key, []);
+    byParent.get(key).push(a);
+  });
+  const nodeHtml = (album) => {
+    const kids = byParent.get(album.id) || [];
+    const icon = album.icon || (album.kind === "smart" ? "◇" : "▢");
+    const iconColor = album.color || "";
+    const item = `<div class="item" data-album="${album.id}" title="${escapeHtml(album.name)}"
+        ${album.kind === "smart" ? 'style="color:#8a93a5"' : ""}>
+        <span class="ic" style="color:${iconColor}">${icon}</span><span class="lbl">${escapeHtml(album.name)}</span>
+        <span class="cnt">${fmtCount(album.count)}</span></div>`;
+    const sub = kids.length ? `<div class="sub">${kids.map(nodeHtml).join("")}</div>` : "";
+    return item + sub;
+  };
+  const top = (byParent.get(0) || []).slice(0, 8).map((a) => nodeHtml(a)).join("");
+  $("#albumTree").innerHTML = top;
+  document.querySelectorAll("[data-album]").forEach((el) => {
+    el.onclick = (ev) => { ev.stopPropagation(); openAlbum(+el.dataset.album, el.textContent.trim()); };
+  });
+  bindAlbumDrop();
+  return data.items;
+}
+
+async function ensureSidePath(path) {
+  if (!path) return;
+  S.sideTree = S.sideTree || {};
+  S.sideOpen = S.sideOpen || new Set();
+  const root = (S.roots || []).find((r) => path.toLowerCase().startsWith(r.path.toLowerCase()));
+  if (!root) return;
+  const openOne = async (p) => {
+    if (!S.sideTree[p]) {
+      try {
+        const sub = await api(`/folders?path=${encodeURIComponent(p)}`);
+        S.sideTree[p] = sub.items || [];
+      } catch (e) { /* 忽略 */ }
+    }
+    S.sideOpen.add(p);
+  };
+  await openOne(root.path);
+  let acc = root.path;
+  const rest = path.slice(root.path.length).split(/[\\/]/).filter(Boolean);
+  for (const seg of rest) {
+    acc = `${acc}\\${seg}`;
+    if (acc.toLowerCase() === path.toLowerCase()) break;
+    await openOne(acc);
+  }
+  renderSideTree();
+}
+
+async function loadRoots() {
+  const data = await api("/library/roots");
+  S.roots = data.items;
+  S.sideTree = S.sideTree || {};
+  S.sideOpen = S.sideOpen || new Set();
+  renderSideTree();
+}
+
+function renderSideTree() {
+  S.sideTree = S.sideTree || {};
+  S.sideOpen = S.sideOpen || new Set();
+
+  const node = (n, depth) => {
+    const kids = S.sideTree[n.path];
+    const open = S.sideOpen.has(n.path);
+    const caret = open ? "\u25be" : "\u25b8";
+    const active = S.folderPath === n.path && S.view === "folders";
+    const row = `<div class="item ${active ? "active" : ""}" data-folder-node="${encodeURIComponent(n.path)}"
+      title="${escapeHtml(n.name)}" style="padding-left:${22 + depth * 14}px">
+      <span class="car" data-folder-caret="${encodeURIComponent(n.path)}"
+        style="width:12px;color:var(--dim);flex:none">${caret}</span>
+      <span class="swatch" style="background:${n.color || "#6a7484"}"></span>
+      <span class="lbl">${escapeHtml(n.name)}</span><span class="cnt">${fmtCount(n.count)}</span></div>`;
+    const sub = open && kids
+      ? kids.map((k) => node(k, depth + 1)).join("")
+      : "";
+    return row + sub;
+  };
+
+  const roots = (S.roots || []).map((r) => ({ ...r, name: r.name, color: r.color }));
+  $("#rootList").innerHTML = roots.map((r) => node(r, 0)).join("");
+
+  document.querySelectorAll("[data-folder-caret]").forEach((el) => {
+    el.onclick = async (ev) => {
+      ev.stopPropagation();
+      const path = decodeURIComponent(el.dataset.folderCaret);
+      if (S.sideOpen.has(path)) {
+        S.sideOpen.delete(path);
+      } else {
+        if (!S.sideTree[path]) {
+          const sub = await api(`/folders?path=${encodeURIComponent(path)}`);
+          S.sideTree[path] = sub.items || [];
+        }
+        S.sideOpen.add(path);
+      }
+      renderSideTree();
+    };
+  });
+
+  document.querySelectorAll("[data-folder-node]").forEach((el) => {
+    el.onclick = () => {
+      S.folderPath = decodeURIComponent(el.dataset.folderNode);
+      S.view = "folders";
+      render();
+    };
+  });
+}
+
+async function viewGallery() {
+  const all = await loadAlbums();
+  let albums = all.slice();
+  if (S.albumType === "manual") albums = albums.filter((a) => a.kind !== "smart");
+  if (S.albumType === "smart") albums = albums.filter((a) => a.kind === "smart");
+  if (S.albumSort === "name") albums.sort((a, b) => a.name.localeCompare(b.name, "zh"));
+
+  const cards = albums
+    .map((a) => `<div class="album-card ${a.kind === "smart" ? "smart-card" : ""}" data-open-album="${a.id}">
+      ${a.cover ? `<img src="${a.cover}" alt="" />` : `<div class="ph">▦</div>`}
+      <div class="ac-veil"></div>
+      ${a.kind === "smart" ? `<span class="badge">◇ 智能</span>` : ""}
+      <div class="ac-info"><b><span style="color:${a.color || "inherit"}">${a.icon || "▢"}</span> ${escapeHtml(a.name)}</b>
+        <span>${a.count} 张${a.subs ? ` · ${a.subs} 个子相册` : ""}</span></div>
+    </div>`)
+    .join("");
+  const smartCount = all.filter((a) => a.kind === "smart").length;
+  $("#content").innerHTML = `
+    <div class="gallery-head">
+      <div class="gh-top">
+        <h1>${t("title.gallery")}</h1>
+        <span class="meta">${all.length} 个相册 · ${smartCount} 个智能相册</span>
+        <button class="btn" id="newSmart" style="margin-left:auto">${t("btn.smartAlbum")}</button>
+        <button class="btn primary" id="newAlbum">${t("btn.newAlbum")}</button>
+      </div>
+      <div class="gh-tools">
+        <select class="sselect" data-album-sort>
+          <option value="recent" ${S.albumSort === "recent" ? "selected" : ""}>最近更新</option>
+          <option value="name" ${S.albumSort === "name" ? "selected" : ""}>名称</option>
+        </select>
+        <div class="seg">
+          ${[["all", "全部"], ["manual", "手动"], ["smart", "智能"]].map(
+            ([v, txt]) => `<button class="${S.albumType === v ? "on" : ""}" data-album-type="${v}">${txt}</button>`
+          ).join("")}
+        </div>
+        <span class="meta" style="margin-left:auto">共 ${albums.length} 个 · 顶部搜索框可同时搜相册与图片</span>
+      </div>
+    </div>
+    <div class="album-grid">${cards || '<div class="empty">还没有相册<br/><span style="font-size:12.5px">点右上角「＋ 新建相册」开始</span></div>'}</div>`;
+
+  document.querySelectorAll("[data-open-album]").forEach((el) => {
+    el.onclick = () => openAlbum(+el.dataset.openAlbum, "");
+  });
+  const sortEl = document.querySelector("[data-album-sort]");
+  if (sortEl) sortEl.onchange = () => { S.albumSort = sortEl.value; render(); };
+  document.querySelectorAll("[data-album-type]").forEach((el) => {
+    el.onclick = () => { S.albumType = el.dataset.albumType; render(); };
+  });
+  $("#newAlbum").onclick = async () => {
+    const name = await uiPrompt("新建相册", "", "相册名");
+    if (!name) return;
+    await api("/albums", { method: "POST", body: JSON.stringify({ name }) });
+    render();
+  };
+  $("#newSmart").onclick = () => openRuleEditor(null);
+}
+
+function openAlbum(id, name) {
+  const album = (S.albums || []).find((a) => String(a.id) === String(id));
+  S.view = "album";
+  S.albumId = id;
+  S.albumName = name || (album && album.name) || "";
+  render();
+}
+
+async function viewAlbum() {
+  const album = (S.albums || []).find((a) => a.id === S.albumId);
+  const order = S.albumOrder || "taken";
+  const data = await api(`/albums/${S.albumId}/photos?limit=500&order=${order}`);
+  S.photos = data.items;
+  const cover = album && album.cover ? `<img class="cover" src="${album.cover}" alt="" />`
+    : `<div class="ph">▦</div>`;
+  const kind = album && album.kind === "smart" ? "智能相册 · " : "";
+  const dates = data.items.map((p) => (p.taken_at || p.date || "").slice(0, 7)).filter(Boolean).sort();
+  const range = dates.length ? `${dates[0]} ~ ${dates[dates.length - 1]}` : "";
+  const totalSize = data.items.reduce((sum, p) => sum + (p.size || 0), 0);
+  const cams = [...new Set(data.items.map((p) => p.camera).filter((c) => c && c !== "未知"))]
+    .slice(0, 2).join(" / ");
+  const metaParts = [
+    `${data.items.length} 张`,
+    range,
+    totalSize ? `约 ${humanSize(totalSize)}` : "",
+    cams,
+    album && album.subs ? `${album.subs} 个子相册` : "",
+  ].filter(Boolean);
+  const children = (S.albums || []).filter((a) => String(a.parent_id) === String(S.albumId));
+  $("#content").innerHTML = `
+    <div class="album-head">
+      ${cover}
+      <div>
+        <h1>${escapeHtml(album ? album.name : S.albumName || "相册")}</h1>
+        <div class="meta">${kind}${metaParts.join(" · ")}</div>
+      </div>
+      <div class="acts">
+        <span class="chip">排序
+          <select data-album-order>
+            <option value="taken" ${order === "taken" ? "selected" : ""}>拍摄时间</option>
+            <option value="added" ${order === "added" ? "selected" : ""}>加入时间</option>
+            <option value="position" ${order === "position" ? "selected" : ""}>手动顺序</option>
+          </select></span>
+        <button class="btn" id="setCover">用第一张当封面</button>
+        <button class="btn" id="newSub">＋ 子相册</button>
+        <button class="btn" id="addFolder">＋ 从文件夹添加</button>
+        ${album && album.kind === "smart" ? `<button class="btn" id="editRule">编辑规则</button>` : ""}
+        <button class="btn" id="editAlbum">编辑</button>
+        <button class="btn danger" id="delAlbum">删除</button>
+        <button class="btn" id="backGallery">← 全部相册</button>
+      </div>
+    </div>
+    ${children.length ? `<div class="day"><b>子相册</b><span>${children.length} 个</span></div>
+      <div class="album-grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+        ${children.map((c) => `<div class="album-card" data-open-album="${c.id}">
+          ${c.cover ? `<img src="${c.cover}" alt="" />` : `<div class="ph">▦</div>`}
+          <div class="ac-veil"></div>
+          <div class="ac-info"><b>${escapeHtml(c.name)}</b><span>${c.count} 张</span></div>
+        </div>`).join("")}
+      </div>` : ""}
+    ${data.items.length ? timelineHtml(data.items) : `<div class="empty">这个相册还没有图片<br/>
+      <span style="font-size:12.5px">去时间线勾选图片，用底部批量条「加入相册」，或直接拖到左侧相册名上</span></div>`}`;
+
+  $("#backGallery").onclick = () => { S.view = "gallery"; render(); };
+  document.querySelectorAll("[data-open-album]").forEach((el) => {
+    el.onclick = () => openAlbum(+el.dataset.openAlbum, "");
+  });
+  $("#setCover").onclick = async () => {
+    const target = (data.items[0] || {}).id;
+    if (!target) return toast("相册里还没有图");
+    await api(`/albums/${S.albumId}`, { method: "PATCH", body: JSON.stringify({ cover_image_id: target }) });
+    toast("封面已更新");
+    S.albums = [];
+    render();
+  };
+  $("#addFolder").onclick = async () => {
+    const first = (data.items || [])[0];
+    const guess = (first && first.dir) || (S.roots[0] || {}).path || "";
+    const path = await uiPrompt("从文件夹添加", guess, "文件夹", "含子目录会全部加入");
+    if (!path) return;
+    addFolderToAlbumId(S.albumId, path);
+  };
+  $("#newSub").onclick = async () => {
+    const name = await uiPrompt("新建子相册", "", "名称");
+    if (!name) return;
+    await api("/albums", {
+      method: "POST",
+      body: JSON.stringify({ name, parent_id: S.albumId }),
+    });
+    S.albums = [];
+    toast("子相册已创建");
+    render();
+  };
+  $("#editAlbum").onclick = () => {
+    if (album) editAlbum(album);
+  };
+  $("#delAlbum").onclick = async () => {
+    if (!await uiConfirm("请确认", "删除这个相册？只删分组，图片文件不受影响")) return;
+    await api(`/albums/${S.albumId}`, { method: "DELETE" });
+    S.albums = [];
+    S.view = "gallery";
+    toast("相册已删除");
+    render();
+  };
+  const orderSel = document.querySelector("[data-album-order]");
+  const editRuleBtn = $("#editRule");
+  if (editRuleBtn) editRuleBtn.onclick = () => openRuleEditor(album);
+  if (orderSel) orderSel.onchange = () => { S.albumOrder = orderSel.value; render(); };
+}
+
+async function viewTimeline() {
+  const data = await api("/photos?" + queryString({ limit: "200" }).toString());
+  S.photos = data.items;
+  S.nextCursor = data.next_cursor;
+  $("#content").innerHTML = `
+    <div class="view-head"><h1>${t("title.timeline")}</h1>
+      <span class="meta">${data.items.length} 张${S.filters.root ? ` · 来源：${escapeHtml(S.filters.root)}` : ""}</span>
+      <div class="acts"><button class="btn" id="scan2">扫描新图片</button></div>
+    </div>
+    ${filtersHtml()}
+    ${timelineHtml(data.items)}`;
+  bindFilterBar();
+  $("#scan2").onclick = () => doScan();
+}
+
+async function viewSearch() {
+  const q = S.q || "";
+  if (!q) {
+    $("#content").innerHTML = `<div class="empty">输入关键词后回车<br/>支持文件名、相册名、标签、设备</div>`;
+    return;
+  }
+  const data = await api(`/search?${queryString({ limit: "200" }).toString()}`);
+  S.photos = data.photos.items;
+  S.nextCursor = data.photos.next_cursor;
+  const albumCards = data.albums
+    .map((a) => `<div class="album-card" data-open-album="${a.id}" style="aspect-ratio:16/9">
+      ${a.cover ? `<img src="${a.cover}" />` : ""}<div class="veil"></div>
+      <div class="info"><b>${escapeHtml(a.name)}</b><span>${a.count} 张</span></div></div>`)
+    .join("");
+  $("#content").innerHTML = `
+    <div class="view-head"><h1>搜索「${escapeHtml(q)}」</h1>
+      <span class="meta">匹配 ${data.albums.length} 个相册 · ${S.photos.length} 张图片</span></div>
+    ${filtersHtml()}
+    ${data.albums.length ? `<div class="day"><b>相册</b></div><div class="album-grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${albumCards}</div>` : ""}
+    ${S.photos.length ? `<div class="day"><b>图片</b><span>${S.photos.length} 张</span></div><div class="grid">${S.photos.map((p) => photoCard(p)).join("")}</div>` : ""}
+    ${!data.albums.length && !S.photos.length ? `<div class="empty">没有找到相关内容</div>` : ""}`;
+  bindFilterBar();
+  document.querySelectorAll("[data-open-album]").forEach((el) => {
+    el.onclick = () => openAlbum(+el.dataset.openAlbum, "");
+  });
+}
+
+async function viewFolders() {
+  const path = S.folderPath || "";
+  if (path) ensureSidePath(path); else renderSideTree();
+  S.ftree = S.ftree || {};
+  S.openDirs = S.openDirs || new Set();
+  const data = await api(`/folders?path=${encodeURIComponent(path)}`);
+  const photos = path
+    ? await api(`/photos?dir=${encodeURIComponent(path)}&limit=200&sort=name_asc`)
+    : { items: [] };
+  S.photos = photos.items;
+  if (path) S.ftree[path] = data.items || [];
+
+  const node = (p, name, count, depth) => {
+    const open = S.openDirs.has(p);
+    const kids = S.ftree[p];
+    const hasKids = kids ? kids.length > 0 : true;
+    let html = `<div class="fnode ${p === path ? "on" : ""}" data-tree="${escapeHtml(p)}"
+      style="padding-left:${8 + depth * 12}px">
+      <span class="car">${open ? "\u25be" : hasKids ? "\u25b8" : "\u00b7"}</span>
+      <span class="n">${escapeHtml(name)}</span>
+      ${count != null ? `<span style="margin-left:auto;color:var(--dim);font-size:11px">${count}</span>` : ""}
+    </div>`;
+    if (open && kids) html += kids.map((k) => node(k.path, k.name, k.count, depth + 1)).join("");
+    return html;
+  };
+
+  const roots = S.roots || [];
+  const tree = roots.map((r) => node(r.path, r.name, r.count, 0)).join("");
+
+  const cards = (data.items || []).map((d) => `
+    <div class="album-card" data-folder="${escapeHtml(d.path)}">
+      <div class="ph" style="color:${d.color || "#6a7484"}">\u25a4</div>
+      <div class="ac-veil"></div>
+      <div class="ac-info"><b>${escapeHtml(d.name)}</b><span>${d.count} \u5f20</span></div>
+    </div>`).join("");
+
+  const crumbs = path ? path.split(/[\\/]/).filter(Boolean) : [];
+  let acc = "";
+  const crumbHtml = [
+    `<span class="chip ${path ? "" : "on"}" data-crumb="">\u6839\u76ee\u5f55</span>`,
+    ...crumbs.map((c) => {
+      acc = acc ? `${acc}\\${c}` : c;
+      return `<span class="chip" data-crumb="${escapeHtml(acc)}">${escapeHtml(c)}</span>`;
+    }),
+  ].join(" \u203a ");
+
+  $("#content").innerHTML = `
+    <div class="view-head">
+      <h1>${t("title.folders")}</h1>
+      <span class="meta">${path ? escapeHtml(path) : "\u9009\u62e9\u6839\u76ee\u5f55\u8fdb\u5165"}</span>
+      <div class="acts">
+        ${path ? `<button class="btn" id="folderAddAlbum">整个文件夹加入相册</button>` : ""}
+        ${data.parent ? `<button class="btn" id="upLevel">\u2191 \u4e0a\u4e00\u7ea7</button>` : ""}
+        <button class="btn" id="rescan">\u626b\u63cf</button>
+      </div>
+    </div>
+    <div class="chipbar">${crumbHtml}</div>
+    <div class="folders-wrap">
+      <div>
+        ${cards ? `<div class="album-grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr))">${cards}</div>` : ""}
+        ${path ? `<div class="day"><b>\u672c\u76ee\u5f55</b><span>${photos.items.length} \u5f20</span></div>
+          ${photos.items.length ? `<div class="grid">${photos.items.map((p) => photoCard(p)).join("")}</div>`
+            : `<div class="empty">\u8fd9\u4e2a\u76ee\u5f55\u4e0b\u6ca1\u6709\u56fe\u7247\uff08\u5b50\u76ee\u5f55\u89c1\u4e0a\u65b9\uff09</div>`}` : ""}
+      </div>
+    </div>`;
+
+  document.querySelectorAll("[data-tree]").forEach((el) => {
+    el.onclick = async (ev) => {
+      const target = el.dataset.tree;
+      const isCaret = ev.target.classList.contains("car");
+      if (isCaret) {
+        if (S.openDirs.has(target)) S.openDirs.delete(target);
+        else {
+          if (!S.ftree[target]) {
+            const sub = await api(`/folders?path=${encodeURIComponent(target)}`);
+            S.ftree[target] = sub.items || [];
+          }
+          S.openDirs.add(target);
+        }
+        render();
+        return;
+      }
+      S.folderPath = target;
+      if (!S.ftree[target]) {
+        const sub = await api(`/folders?path=${encodeURIComponent(target)}`);
+        S.ftree[target] = sub.items || [];
+        S.openDirs.add(target);
+      }
+      render();
+    };
+  });
+  document.querySelectorAll("[data-folder]").forEach((el) => {
+    el.onclick = () => { S.folderPath = el.dataset.folder; render(); };
+  });
+  document.querySelectorAll("[data-crumb]").forEach((el) => {
+    el.onclick = () => { S.folderPath = el.dataset.crumb; render(); };
+  });
+  const up = $("#upLevel");
+  if (up) up.onclick = () => { S.folderPath = data.parent === "." ? "" : data.parent; render(); };
+  $("#rescan").onclick = () => doScan();
+  const folderAdd = $("#folderAddAlbum");
+  if (folderAdd) folderAdd.onclick = () => addFolderToAlbum(path);
+}
+
+async function viewTags() {
+  const data = await api("/tags");
+  S.tags = data.items;
+  const groups = {};
+  data.items.forEach((t) => { (groups[t.type] = groups[t.type] || []).push(t); });
+  $("#content").innerHTML = `
+    <div class="view-head"><h1>${t("title.tags")}</h1>
+      <span class="meta">${data.items.length} 个 · 点 ✎ 可改名/合并/改色/换图标</span>
+      <div class="acts">
+        <button class="btn" id="presetTags">添加常用标签</button>
+        <button class="btn primary" id="newTag">＋ 新建标签</button>
+      </div>
+    </div>
+    ${Object.entries(groups)
+      .map(([type, tags]) => `<div class="sect"><h3>${escapeHtml(type)}</h3><div class="tagrow" style="padding-bottom:12px">
+        ${tags.map((t) => `<span style="display:inline-flex;align-items:center;gap:4px">
+          <button class="btn" data-tag="${escapeHtml(t.name)}"
+            style="${t.color ? `border-color:${t.color};color:${t.color}` : ""}">
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;
+              background:${t.color || "#6a7484"}"></span>
+            ${t.icon ? `<span style="color:${t.color || "inherit"};margin-right:4px">${t.icon}</span>` : ""}# ${escapeHtml(t.name)}
+            <span style="color:var(--dim)">${t.count}</span></button>
+          ${t.type === "custom" ? `<button class="btn" data-tag-edit="${escapeHtml(t.name)}" title="重命名 / 合并 / 改色">✎</button>` : ""}
+        </span>`).join("")}
+      </div></div>`)
+      .join("") || '<div class="empty">还没有标签</div>'}`;
+  $("#newTag").onclick = async () => {
+    const name = await uiPrompt("新建标签", "", "名称", "先建好，编辑标签时可直接勾选");
+    if (!name) return;
+    try {
+      await api("/tags", { method: "POST", body: JSON.stringify({ name }) });
+      toast(`已创建「${name}」`);
+      render();
+    } catch (err) { toast(err.message); }
+  };
+  $("#presetTags").onclick = async () => {
+    const r = await api("/tags/preset", { method: "POST", body: JSON.stringify({}) });
+    toast(`新增 ${r.created} 个常用标签（共 ${r.total} 个）`);
+    render();
+  };
+  document.querySelectorAll("[data-tag]").forEach((el) => {
+    el.onclick = async () => {
+      const photos = await api(`/photos?tag=${encodeURIComponent(el.dataset.tag)}&limit=300`);
+      S.photos = photos.items;
+      $("#content").innerHTML = `<div class="view-head"><h1># ${escapeHtml(el.dataset.tag)}</h1>
+        <span class="meta">${photos.items.length} 张</span></div>
+        ${timelineHtml(photos.items)}`;
+    };
+  });
+  document.querySelectorAll("[data-tag-edit]").forEach((el) => {
+    el.onclick = async (ev) => {
+      ev.stopPropagation();
+      const oldName = el.dataset.tagEdit;
+      const current = (S.tags || []).find((x) => x.name === oldName) || {};
+      const form = await uiForm("编辑标签", [
+        { key: "new_name", label: "名称", value: oldName, placeholder: "改成已有名字＝合并" },
+        { key: "color", label: "颜色", type: "select", value: current.color || "#4c9aff", options: ALBUM_COLORS },
+        { key: "icon", label: "图标", type: "icon", value: current.icon || "▢" },
+      ]);
+      if (!form) return;
+      const newName = (form.new_name || "").trim();
+      const color = (form.color || "").trim();
+      try {
+        await api(`/tags/${encodeURIComponent(oldName)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ new_name: newName || oldName, color: color || undefined, icon: form.icon || undefined }),
+        });
+        toast("已更新");
+        render();
+      } catch (err) {
+        toast(err.message);
+      }
+    };
+  });
+}
+
+async function viewDupes() {
+  const kind = S.dupeKind || "pixel";
+  if (kind === "pixel") {
+    await api("/duplicates/compute?limit=300", { method: "POST" }).catch(() => {});
+  }
+  const data = kind === "pixel"
+    ? await api("/duplicates")
+    : kind === "similar"
+      ? await api(`/similar/groups?threshold=${S.similarThreshold || 8}&min_size=2`)
+      : { groups: [] };
+  const groups = data.groups || [];
+
+  $("#content").innerHTML = `
+    <div class="view-head"><h1>${t("title.dupes")}</h1>
+      <span class="meta">${groups.length} 组</span>
+      <div class="acts">
+        <div class="seg">
+          <button class="${kind === "pixel" ? "on" : ""}" data-dupe="pixel">像素重复</button>
+          <button class="${kind === "similar" ? "on" : ""}" data-dupe="similar">相似图</button>
+        <button class="${kind === "upload" ? "on" : ""}" data-dupe="upload">以图搜图</button>
+        </div>
+        ${kind === "similar" ? `<span class="chip">阈值
+          <input type="range" min="0" max="20" value="${S.similarThreshold || 8}" data-threshold
+            style="width:110px;accent-color:#d03f0a" />
+          <b id="thVal" style="color:#ffb08a">${S.similarThreshold || 8}</b></span>` : ""}
+        <button class="btn" id="recompute">重新计算</button>
+      </div>
+    </div>
+    ${kind === "upload" ? `<div class="sect" style="padding:16px">
+      <div class="desc">上传一张图片，在库里找相似的（pHash 汉明距离 ≤ 阈值）。不会写入库。</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input type="file" id="simFile" accept="image/*" style="display:none" />
+        <button class="btn primary" id="simPick">选择图片…</button>
+        <span class="chip">阈值
+          <input type="range" min="0" max="20" value="${S.similarThreshold || 8}" data-threshold
+            style="width:110px;accent-color:#d03f0a" />
+          <b id="thVal" style="color:#ffb08a">${S.similarThreshold || 8}</b></span>
+        <span id="simState" class="meta"></span>
+      </div>
+      <div id="simResults" style="margin-top:12px"></div>
+    </div>` : ""}
+    ${data.hint ? `<div class="empty">${escapeHtml(data.hint)}</div>` : ""}
+    ${groups.map((g) => `<div class="sect">
+        <h3>${g.count} 张${kind === "pixel" ? "相同" : "相似"} · ${humanSize(g.size || 0)}</h3>
+        <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));padding-bottom:8px">
+          ${g.items.map((p) => photoCard(p)).join("")}
+        </div>
+        <button class="btn danger" data-keep="${g.items[0].id}" data-ids="${g.items.slice(1).map((p) => p.id).join(",")}">
+          保留第一张，其余移到回收站</button>
+      </div>`).join("") || (kind === "upload" || data.hint ? "" : '<div class="empty">没有找到</div>')}`;
+
+  document.querySelectorAll("[data-dupe]").forEach((el) => {
+    el.onclick = () => { S.dupeKind = el.dataset.dupe; render(); };
+  });
+  const th = document.querySelector("[data-threshold]");
+  if (th) {
+    th.oninput = () => { $("#thVal").textContent = th.value; };
+    th.onchange = () => { S.similarThreshold = +th.value; render(); };
+  }
+  $("#recompute").onclick = async () => {
+    await api("/duplicates/compute?limit=500", { method: "POST" });
+    S.dupeKind = "pixel";
+    render();
+  };
+
+  if (kind === "upload") {
+    const fileInput = $("#simFile");
+    $("#simPick").onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const state = $("#simState");
+      const box = $("#simResults");
+      state.textContent = "正在计算指纹并检索…";
+      box.innerHTML = "";
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch(
+          `${API}/search/similar?threshold=${S.similarThreshold || 8}&limit=60`,
+          { method: "POST", body: fd }
+        );
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `HTTP ${res.status}`);
+        const r = await res.json();
+        state.textContent = `找到 ${r.count} 张（阈值 ${r.threshold}）`;
+        box.innerHTML = r.items.length
+          ? `<div class="grid">${r.items.map((x) => photoCard(x)).join("")}</div>`
+          : `<div class="empty">没找到相似图片，可以调高阈值再试</div>`;
+        S.photos = r.items;
+        document.querySelectorAll("#simResults [data-photo]").forEach((el) => {
+          el.onclick = () => openImmersive(+el.dataset.photo);
+        });
+      } catch (err) {
+        state.textContent = "";
+        box.innerHTML = `<div class="empty">搜图失败：${escapeHtml(err.message)}</div>`;
+      }
+    };
+  }
+  document.querySelectorAll("[data-keep]").forEach((el) => {
+    el.onclick = async () => {
+      const ids = el.dataset.ids.split(",").filter(Boolean).map(Number);
+      if (!ids.length) return;
+      if (!await uiConfirm("请确认", `把 ${ids.length} 张移入回收站？`)) return;
+      await api("/photos/recycle", { method: "POST", body: JSON.stringify({ ids }) });
+      toast(`已移入回收站 ${ids.length} 张`);
+      render();
+    };
+  });
+}
+
+async function viewRecycle() {
+  const data = await api("/recycle");
+  $("#content").innerHTML = `
+    <div class="view-head"><h1>${t("title.recycle")}</h1>
+      <span class="meta">${data.count} 个文件 · ${humanSize(data.size)}</span>
+      <div class="acts">
+        <button class="btn" id="rebuild">重建记录</button>
+        <button class="btn danger" id="purgeAll">清空回收站</button>
+      </div>
+    </div>
+    ${data.items.map((it) => `<div class="row" data-recycle="${it.id}" data-recycle-path="${encodeURIComponent(it.orig_path)}">
+      <img src="${it.thumb}" alt="" onerror="this.style.visibility='hidden'" />
+      <div><div class="n">${escapeHtml(basename(it.orig_path))}</div>
+        <div class="p">删除前位置：${escapeHtml(it.orig_path)}</div></div>
+      <div class="sz">${humanSize(it.size)}</div>
+      <div class="dt">${(it.deleted_at || "").replace("T", " ")}</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn" data-restore="${it.id}">恢复</button>
+        <button class="btn danger" data-purge="${it.id}">彻底删除</button>
+      </div>
+    </div>`).join("") || '<div class="empty">回收站是空的</div>'}`;
+  $("#rebuild").onclick = async () => { const r = await api("/recycle/rebuild", { method: "POST" }); toast(`补回 ${r.added} 条记录`); render(); };
+  $("#purgeAll").onclick = async () => {
+    if (!await uiConfirm("请确认", "彻底删除回收站里的所有文件？不可恢复")) return;
+    await api("/recycle/purge", { method: "POST", body: JSON.stringify({ ids: null }) });
+    render();
+  };
+  document.querySelectorAll("[data-restore]").forEach((el) => {
+    el.onclick = async () => {
+      await api("/recycle/restore", { method: "POST", body: JSON.stringify({ ids: [+el.dataset.restore] }) });
+      toast("已恢复"); render();
+    };
+  });
+  document.querySelectorAll("[data-purge]").forEach((el) => {
+    el.onclick = async () => {
+      await api("/recycle/purge", { method: "POST", body: JSON.stringify({ ids: [+el.dataset.purge] }) });
+      render();
+    };
+  });
+}
+
+async function viewStats() {
+  const s = await api("/stats");
+  const maxFmt = Math.max(1, ...s.by_format.map((f) => f.count));
+  const today = new Date();
+  let heatCells = "";
+  for (let i = 364; i >= 0; i--) {
+    const d = new Date(today.getTime() - i * 86400000);
+    const key = d.toISOString().slice(0, 10);
+    const count = s.heatmap[key] || 0;
+    const alpha = count ? Math.min(0.92, 0.16 + count * 0.14) : 0;
+    heatCells += `<i title="${key} · ${count} 张" style="background:${count ? `rgba(208,63,10,${alpha})` : "#1b2129"}"></i>`;
+  }
+  $("#content").innerHTML = `
+    <div class="view-head"><h1>${t("title.stats")}</h1><span class="meta">${s.total} 张 · ${humanSize(s.size)}</span></div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="k">图片总数</div><div class="v">${s.total}</div></div>
+      <div class="stat-card"><div class="k">占用空间</div><div class="v">${humanSize(s.size)}</div></div>
+      <div class="stat-card"><div class="k">相册</div><div class="v">${s.albums}</div></div>
+      <div class="stat-card"><div class="k">重复组</div><div class="v">${s.duplicate_groups}</div></div>
+    </div>
+    <div class="sect"><h3>按格式</h3>
+      ${s.by_format.map((f) => `<div class="bar-row"><span>${escapeHtml(f.name)}</span>
+        <span class="track"><i style="width:${(f.count / maxFmt * 100).toFixed(0)}%"></i></span>
+        <span style="text-align:right">${f.count}</span></div>`).join("") || '<div class="empty">暂无</div>'}
+    </div>
+    <div class="sect"><h3>按设备</h3>
+      ${s.by_camera.map((c) => `<div class="bar-row"><span>${escapeHtml(c.name)}</span>
+        <span class="track"><i style="width:${(c.count / Math.max(1, s.by_camera[0].count) * 100).toFixed(0)}%"></i></span>
+        <span style="text-align:right">${c.count}</span></div>`).join("") || '<div class="empty">暂无</div>'}
+    </div>
+    <div class="sect"><h3>按来源</h3>
+      ${s.by_root.map((r) => `<div class="bar-row"><span>${escapeHtml(r.name)}</span>
+        <span class="track"><i style="width:${(r.count / Math.max(1, s.total) * 100).toFixed(0)}%"></i></span>
+        <span style="text-align:right">${r.count}</span></div>`).join("") || '<div class="empty">还没有登记根目录</div>'}
+    </div>
+    <div class="sect"><h3>近一年拍摄</h3>
+      <div class="heatmap">${heatCells}</div>
+      <div style="color:var(--dim);font-size:11.5px;padding-bottom:10px">
+        共 ${Object.values(s.heatmap).reduce((a, b) => a + b, 0)} 张在近 365 天内拍摄</div>
+    </div>`;
+}
+
+function sw(key, on) { return `<div class="switch ${on ? "on" : ""}" data-toggle="${key}"><i></i></div>`; }
+function sel(key, opts, val) {
+  return `<select class="sselect" data-set="${key}">${opts.map((o) => `<option ${val === o ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+}
+
+async function viewSettings() {
+  const st = await api("/settings");
+  S.settings = st;
+  const roots = (await api("/library/roots")).items;
+  const [cache, backups, tokens, recycle] = await Promise.all([
+    api("/cache").catch(() => ({ bytes: 0, files: 0, dir: "" })),
+    api("/backups").catch(() => ({ items: [] })),
+    api("/tokens").catch(() => ({ items: [] })),
+    api("/recycle").catch(() => ({ count: 0, size: 0 })),
+  ]);
+  $("#content").innerHTML = `
+    <div class="view-head"><h1>${t("title.settings")}</h1><span class="meta">修改即时保存</span></div>
+    <div class="settings-wrap">
+    <div class="settings-nav">
+      ${["常规", "图库与扫描", "显示", "预览与沉浸流", "元数据", "AI 功能", "缓存", "备份", "远程访问", "危险区"]
+        .map((t, i) => `<div class="item ${i === 0 ? "active" : ""}" data-jump="${i}">${t}</div>`).join("")}
+    </div>
+    <div class="settings-body">
+    <div class="set-search">
+      <input id="setSearch" placeholder="搜索设置项，如 缓存 / GPS / 监听 / 备份" />
+    </div>
+    <div class="sect"><h3>常规</h3>
+      <div class="srow"><div class="lab"><b>界面语言</b><span>切换后立即生效</span></div>
+        <div>${sel("lang", ["中文", "English"], st.lang)}</div></div>
+
+      <div class="srow"><div class="lab"><b>启动页</b><span>打开应用先看到什么</span></div>
+        <div>${sel("start", ["相册画廊", "时间线"], st.start)}</div></div>
+    </div>
+    <div class="sect"><h3>图库与扫描</h3>
+      ${roots.map((r) => `<div class="srow"><div class="lab"><b>${escapeHtml(r.name)}</b>
+        <span>${escapeHtml(r.path)} · ${r.count} 张${r.disabled ? " · 已停用" : ""}</span></div>
+        <div><button class="btn" data-edit-root="${encodeURIComponent(r.path)}">编辑</button>
+          <button class="btn" data-toggle-root="${encodeURIComponent(r.path)}">
+            ${r.disabled ? "启用" : "停用"}</button>
+          <button class="btn danger" data-remove-root="${encodeURIComponent(r.path)}">移除</button></div></div>`).join("")}
+      <div class="srow"><div class="lab"><b>添加根目录</b><span>登记文件夹，不移动文件</span></div>
+        <div><input class="sinput" id="newRoot" placeholder="D:\\Pictures\\相册" style="min-width:240px" />
+        <button class="btn" id="addRoot">添加</button></div></div>
+      <div class="srow"><div class="lab"><b>立即扫描</b><span>扫描所有启用的根目录</span></div>
+        <div><button class="btn" id="scanNow">开始扫描</button></div></div>
+      <div class="srow"><div class="lab"><b>自动扫描</b><span>后台按间隔增量扫描根目录</span></div>
+        <div>${sw("autoScan", st.autoScan !== false)}</div></div>
+      <div class="srow"><div class="lab"><b>扫描间隔</b><span>默认 90 秒</span></div>
+        <div>${sel("scanInterval", ["60 秒", "90 秒", "5 分钟", "30 分钟"], st.scanInterval)}</div></div>
+      <div class="srow"><div class="lab"><b>响应文件系统更改</b>
+        <span>监控根目录，新增/修改/删除的文件自动更新索引并刷新界面</span></div>
+        <div>${sw("watch", st.watch)}</div></div>
+      <div class="srow"><div class="lab"><b>监听状态</b><span id="watchStatus">读取中…</span></div><div></div></div>
+      <div class="srow"><div class="lab"><b>调度状态</b><span id="schedStatus">读取中…</span></div><div></div></div>
+      <div class="srow"><div class="lab"><b>重建索引</b><span>清空元数据并重新扫描（图片文件不动）</span></div>
+        <div><button class="btn danger" id="rebuildIndex">重建</button></div></div>
+    </div>
+    <div class="sect"><h3>排除规则</h3>
+      <div class="desc">目录名或通配符，每行一个；扫描时整棵子树都会跳过。系统目录（.git / node_modules / $RECYCLE.BIN 等）已内置。</div>
+      <div class="srow"><div class="lab"><b>自定义排除</b><span>例如 cache、*.tmp、广告</span></div>
+        <div><button class="btn" id="saveExcludes">保存并生效</button></div></div>
+      <textarea id="excludeBox" style="width:100%;min-height:76px;background:#12151b;border:1px solid var(--line);
+        border-radius:8px;color:var(--text);padding:8px;font:inherit;font-size:12.5px;outline:0"
+        placeholder="每行一个">${(st.excludes || []).join("\n")}</textarea>
+    </div>
+    <div class="sect"><h3>显示</h3>
+      <div class="srow"><div class="lab"><b>缩略图档位</b><span>256 省空间，512 更清晰（缓存体积翻倍）</span></div>
+        <div>${sel("thumb", ["256", "512"], st.thumb)}</div></div>
+      <div class="srow"><div class="lab"><b>网格密度</b><span>缩略图最小宽度（140–300）</span></div>
+        <div><input type="range" min="140" max="300" value="${st.density || 190}" data-range="density" style="width:150px;accent-color:#d03f0a" /></div></div>
+      <div class="srow"><div class="lab"><b>时间线粒度</b><span>按天或按月分组；无拍摄时间按文件时间</span></div>
+        <div>${sel("bucket", ["天", "月"], st.bucket)}</div></div>
+      <div class="srow"><div class="lab"><b>相册内折叠重复</b><span>同一像素只显示一张，角标可展开</span></div>
+        <div>${sw("collapse", st.collapse)}</div></div>
+      <div class="srow"><div class="lab"><b>模糊占位</b><span>先用 32px 小图占位，原图淡入</span></div>
+        <div>${sw("lqip", st.lqip)}</div></div>
+    </div>
+    <div class="sect"><h3>预览与沉浸流</h3>
+      <div class="srow"><div class="lab"><b>快速连看</b><span>预览加载 1600px 降采样图，大图连看不卡</span></div>
+        <div>${sw("fastview", st.fastview)}</div></div>
+      <div class="srow"><div class="lab"><b>沉浸流填充</b><span>完整显示或铺满裁切</span></div>
+        <div>${sel("fill", ["完整显示", "铺满裁切"], st.fill)}</div></div>
+    </div>
+    <div class="sect"><h3>元数据</h3>
+      <div class="srow"><div class="lab"><b>提取 GPS</b><span>默认关闭</span></div>
+        <div>${sw("gps", st.gps)}</div></div>
+      <div class="srow"><div class="lab"><b>颜色指纹</b><span>支持按色系筛选</span></div>
+        <div>${sw("color", st.color)}</div></div>
+      <div class="srow"><div class="lab"><b>重扫 EXIF</b><span>元数据规则更新后强制重解析</span></div>
+        <div><button class="btn" id="rescanMeta">重扫</button></div></div>
+    </div>
+    <div class="sect"><h3>AI 功能</h3>
+      <div class="srow"><div class="lab"><b>未开放</b>
+        <span>prompt 搜索与主题聚类暂未接入本界面；索引时仍会保留上游 AI 标签</span></div><div></div></div>
+    </div>
+    <div class="sect"><h3>缓存</h3>
+      <div class="srow"><div class="lab"><b>缩略图缓存</b>
+        <span>${cache.files} 个文件 · ${humanSize(cache.bytes)} · ${escapeHtml(cache.dir || "")}</span></div>
+        <div><button class="btn" id="clearCache">清理缓存</button></div></div>
+      <div class="srow"><div class="lab"><b>上限</b><span>超过后按最久未用淘汰（P1）</span></div>
+        <div>${sel("cacheMax", ["2 GB", "5 GB", "8 GB", "20 GB"], st.cacheMax)}</div></div>
+    </div>
+    <div class="sect"><h3>备份</h3>
+      <div class="srow"><div class="lab"><b>自动备份</b>
+        <span>每天首次启动自动备份 iib.db（由后端维护任务执行，保留 7 份）</span></div><div></div></div>
+      <div class="srow"><div class="lab"><b>立即备份 / 最近备份</b>
+        <span>${backups.items.slice(0, 3).map((b) => escapeHtml(b.name)).join(" · ") || "还没有备份"}</span></div>
+        <div><button class="btn" id="backupNow">立即备份</button></div></div>
+      <div class="srow"><div class="lab"><b>从备份恢复</b><span>会先备份当前库，恢复后需重启服务</span></div>
+        <div>
+          <select class="sselect" id="restorePick">
+            ${backups.items.map((b) => `<option value="${escapeHtml(b.name)}">${escapeHtml(b.name)}</option>`).join("")}
+          </select>
+          <button class="btn danger" id="restoreBtn" ${backups.items.length ? "" : "disabled"}>恢复</button>
+        </div></div>
+    </div>
+    <div class="sect"><h3>远程访问</h3>
+      <div class="srow"><div class="lab"><b>监听地址</b>
+        <span>0.0.0.0 允许局域网访问（需重启服务）；选它必须先生成令牌</span></div>
+        <div>${sel("listen", ["127.0.0.1", "0.0.0.0"], st.listen)}</div></div>
+      <div class="srow"><div class="lab"><b>启用令牌校验</b>
+        <span>开启后局域网访问 /api/v1 需携带令牌；本机不受影响</span></div>
+        <div>${sw("remote", st.remote)}</div></div>
+      <div class="srow"><div class="lab"><b>设备令牌</b><span>每个设备一个，可单独撤销</span></div>
+        <div><button class="btn" id="newToken">生成令牌</button></div></div>
+      ${tokens.items.map((t) => `<div class="token">
+        <span style="flex:1">${escapeHtml(t.name)} · 创建于 ${escapeHtml((t.created_at || "").slice(0, 10))}
+          ${t.last_used_at ? `· 最近使用 ${escapeHtml(t.last_used_at.slice(0, 16).replace("T", " "))}` : "· 未使用"}</span>
+        <button class="btn danger" data-revoke="${t.id}">撤销</button>
+      </div>`).join("") || `<div class="token" style="color:var(--dim)">还没有令牌</div>`}
+    </div>
+    <div class="sect danger-zone"><h3>危险区</h3>
+      <div class="srow"><div class="lab"><b>回收站</b>
+        <span>${recycle.count} 个文件 · ${humanSize(recycle.size)}</span></div>
+        <div><button class="btn" id="rebuildRecycle">重建记录</button>
+          <button class="btn danger" id="purgeAll2">清空</button></div></div>
+    </div>
+    <div class="sect"><h3>关于</h3>
+      <div class="srow"><div class="lab"><b>版本</b><span>0.1.0 · 基于 IIB 改造</span></div><div></div></div>
+    </div>
+    </div>
+    </div>`;
+
+  document.querySelectorAll("[data-toggle]").forEach((el) => {
+    el.onclick = async () => {
+      const key = el.dataset.toggle;
+      const next = !S.settings[key];
+      el.classList.toggle("on", next);
+      S.settings[key] = next;
+      await api("/settings", { method: "PATCH", body: JSON.stringify({ [key]: next }) });
+    };
+  });
+  const setSearch = $("#setSearch");
+  if (setSearch) {
+    setSearch.oninput = () => {
+      const q = setSearch.value.trim().toLowerCase();
+      document.querySelectorAll(".settings-body .sect").forEach((sect) => {
+        let any = false;
+        sect.querySelectorAll(".srow").forEach((row) => {
+          const hit = !q || row.textContent.toLowerCase().includes(q);
+          row.style.display = hit ? "" : "none";
+          any = any || hit;
+        });
+        const title = ((sect.querySelector("h3") || {}).textContent || "").toLowerCase();
+        sect.style.display = any || (q && title.includes(q)) ? "" : "none";
+      });
+      document.querySelectorAll(".settings-nav .item").forEach((x) => x.classList.remove("active"));
+    };
+  }
+
+  api("/library/watch/status").then((w) => {
+    const el = $("#watchStatus");
+    if (!el) return;
+    el.textContent = w.enabled
+      ? `监听中 · 已跟踪 ${w.watched || 0} 个文件 · 最近变更 ${w.last_change || "暂无"}`
+      : "已关闭（仅定时/手动扫描）";
+  }).catch(() => {});
+
+  document.querySelectorAll("[data-set]").forEach((el) => {
+    el.onchange = async () => {
+      await api("/settings", { method: "PATCH", body: JSON.stringify({ [el.dataset.set]: el.value }) });
+      S.settings[el.dataset.set] = el.value;
+      if (el.dataset.set === "lang") {
+        applyLang();
+        toast(lang() === "en" ? "Language: English (partial)" : "语言：中文");
+        return render();
+      }
+      toast("已保存");
+    };
+  });
+  document.querySelectorAll("[data-range]").forEach((el) => {
+    el.oninput = () => {
+      S.settings[el.dataset.range] = +el.value;
+      $("#content").style.setProperty("--thumb", `${el.value}px`);
+    };
+    el.onchange = async () => {
+      await api("/settings", { method: "PATCH", body: JSON.stringify({ [el.dataset.range]: +el.value }) });
+    };
+  });
+  document.querySelectorAll("[data-toggle-root]").forEach((el) => {
+    el.onclick = async () => {
+      const path = decodeURIComponent(el.dataset.toggleRoot);
+      const root = roots.find((r) => r.path === path);
+      await api("/library/roots", { method: "PATCH", body: JSON.stringify({ path, disabled: !root.disabled }) });
+      render();
+    };
+  });
+  $("#addRoot").onclick = async () => {
+    const path = $("#newRoot").value.trim();
+    if (!path) return;
+    try {
+      await api("/library/roots", { method: "POST", body: JSON.stringify({ path }) });
+      toast("已添加，正在扫描");
+      doScan();
+    } catch (e) { toast(e.message); }
+  };
+  $("#scanNow").onclick = () => doScan();
+  const clearCacheBtn = $("#clearCache");
+  if (clearCacheBtn) clearCacheBtn.onclick = async () => {
+    const r = await api("/cache/clear", { method: "POST" });
+    toast(`已清理 ${humanSize(r.removed_bytes)}`);
+    render();
+  };
+  const backupBtn = $("#backupNow");
+  if (backupBtn) backupBtn.onclick = async () => {
+    const r = await api("/backup", { method: "POST" });
+    toast(r.ok ? "备份完成" : `备份失败：${r.error}`);
+    render();
+  };
+  const tokenBtn = $("#newToken");
+  if (tokenBtn) tokenBtn.onclick = async () => {
+    const name = await uiPrompt("生成访问令牌", "我的手机", "设备名称");
+    if (!name) return;
+    const t = await api("/tokens", { method: "POST", body: JSON.stringify({ name }) });
+    alert(`令牌（只显示一次，请复制保存）：\n\n${t.token}`);
+    render();
+  };
+  document.querySelectorAll("[data-revoke]").forEach((el) => {
+    el.onclick = async () => {
+      if (!await uiConfirm("请确认", "撤销这个令牌？该设备将立即失去访问权限")) return;
+      await api(`/tokens/${el.dataset.revoke}`, { method: "DELETE" });
+      render();
+    };
+  });
+  document.querySelectorAll("[data-jump]").forEach((el) => {
+    el.onclick = () => {
+      document.querySelectorAll(".settings-nav .item").forEach((x) => x.classList.remove("active"));
+      el.classList.add("active");
+      const sections = document.querySelectorAll(".settings-body .sect");
+      const target = sections[+el.dataset.jump];
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  });
+  document.querySelectorAll("[data-edit-root]").forEach((el) => {
+    el.onclick = async () => {
+      const path = decodeURIComponent(el.dataset.editRoot);
+      const root = roots.find((r) => r.path === path);
+      const form = await uiForm("编辑根目录", [
+        { key: "name", label: "名称", value: root ? root.name : "" },
+        { key: "color", label: "颜色", value: (root && root.color) || "#4c9aff", type: "select", options: [
+          { value: "#4c9aff", text: "蓝" }, { value: "#f5b942", text: "黄" }, { value: "#6ad39a", text: "绿" },
+          { value: "#b47cff", text: "紫" }, { value: "#d03f0a", text: "橙" }, { value: "#e35d6a", text: "红" },
+        ] },
+        { key: "kind", label: "类型", value: (root && root.kind) || "other", type: "select", options: [
+          { value: "phone", text: "手机相册" }, { value: "camera", text: "相机" }, { value: "chat", text: "群聊存图" },
+          { value: "screenshot", text: "截图" }, { value: "game", text: "游戏" }, { value: "other", text: "其他" },
+        ] },
+      ]);
+      if (!form) return;
+      const name = (form.name || "").trim();
+      if (!name) return toast("名称不能为空");
+      await api("/library/roots", {
+        method: "PATCH",
+        body: JSON.stringify({ path, name, color: form.color, kind: form.kind }),
+      });
+      toast("已保存");
+      render();
+    };
+  });
+  document.querySelectorAll("[data-remove-root]").forEach((el) => {
+    el.onclick = async () => {
+      const path = decodeURIComponent(el.dataset.removeRoot);
+      if (!await uiConfirm("请确认", `移除根目录？会删除它的索引记录，但磁盘文件不动。\n${path}`)) return;
+      await api(`/library/roots?path=${encodeURIComponent(path)}&purge=1`, { method: "DELETE" });
+      toast("已移除");
+      render();
+    };
+  });
+  const rebuild = $("#rebuildIndex");
+  if (rebuild) rebuild.onclick = async () => {
+    if (!await uiConfirm("请确认", "重建索引：清空元数据并重新扫描全部根目录，可能耗时较长。继续？")) return;
+    toast("正在重建…");
+    const r = await api("/index/rebuild", { method: "POST" });
+    toast(`重建完成，补全 ${r.meta_synced} 张`);
+    render();
+  };
+  const rescanMeta = $("#rescanMeta");
+  if (rescanMeta) rescanMeta.onclick = async () => {
+    const r = await api("/index/sync-meta?limit=100000&force=true", { method: "POST" });
+    toast(`已重扫 ${r.synced} 张`);
+  };
+  const restoreBtn = $("#restoreBtn");
+  if (restoreBtn) restoreBtn.onclick = async () => {
+    const name = $("#restorePick").value;
+    if (!name) return;
+    if (!await uiConfirm("请确认", `用备份「${name}」覆盖当前数据库？恢复后需要重启服务。`)) return;
+    try {
+      await api("/backup/restore", { method: "POST", body: JSON.stringify({ name }) });
+      alert("恢复完成，请重启服务（关闭窗口后重新运行 app.py）");
+    } catch (err) {
+      toast(err.message);
+    }
+  };
+  const rebuildRecycle = $("#rebuildRecycle");
+  if (rebuildRecycle) rebuildRecycle.onclick = async () => {
+    const r = await api("/recycle/rebuild", { method: "POST" });
+    toast(`补回 ${r.added} 条记录`);
+    render();
+  };
+  const saveExcludes = $("#saveExcludes");
+  if (saveExcludes) saveExcludes.onclick = async () => {
+    const lines = ($("#excludeBox").value || "")
+      .split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    await api("/settings", { method: "PATCH", body: JSON.stringify({ excludes: lines }) });
+    toast(`已保存 ${lines.length} 条排除规则（下次扫描生效）`);
+  };
+  api("/index/scheduler").then((s) => {
+    const el = $("#schedStatus");
+    if (!el) return;
+    const secs = s.interval_seconds || 90; const label = secs < 120 ? `${secs} 秒` : `${Math.round(secs / 60)} 分钟`; el.textContent = s.enabled ? `已开启 · 每 ${label} · 上次 ${s.last_run || "尚未运行"} · 已运行 ${s.runs} 次`
+      : "已关闭（只手动扫描）";
+  }).catch(() => {});
+  const purge2 = $("#purgeAll2");
+  if (purge2) purge2.onclick = async () => {
+    if (!await uiConfirm("请确认", "彻底删除回收站里的所有文件？不可恢复")) return;
+    await api("/recycle/purge", { method: "POST", body: JSON.stringify({ ids: null }) });
+    toast("已清空");
+    render();
+  };
+}
+
+async function viewRoots() { S.view = "timeline"; render(); }
+
+let scanTimer = null;
+
+function showScanBanner(on) {
+  const banner = $("#scanBanner");
+  if (banner) banner.style.display = on ? "flex" : "none";
+}
+
+async function doScan() {
+  try {
+    const r = await api("/library/scan", { method: "POST" });
+    if (r.message) return toast(r.message);
+    if (r.already) toast("扫描已在进行中");
+    showScanBanner(true);
+    pollScan();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function pollScan() {
+  clearTimeout(scanTimer);
+  try {
+    const s = await api("/library/scan/status");
+    if (s.phase === "idle" && !s.running) return;
+    showScanBanner(true);
+    const pct = s.total ? Math.round((s.done / s.total) * 100) : 3;
+    $("#scanBar").style.width = `${Math.max(3, pct)}%`;
+    $("#scanText").textContent =
+      s.phase === "count" ? "正在统计文件…"
+      : s.phase === "index" ? `正在索引 ${s.done} / ${s.total}`
+      : s.phase === "cleanup" ? "清理失效记录…"
+      : s.phase === "meta" ? "解析元数据…"
+      : s.phase === "error" ? `扫描出错：${s.error || ""}`
+      : "扫描完成";
+    $("#scanEta").textContent = s.paused ? "已暂停" : `新增 ${s.added} · 移除 ${s.removed}`;
+    const pauseBtn = $("#scanPause");
+    pauseBtn.textContent = s.paused ? "继续" : "暂停";
+    pauseBtn.onclick = async () => {
+      await api(s.paused ? "/library/scan/resume" : "/library/scan/pause", { method: "POST" });
+      pollScan();
+    };
+    if (!s.running) {
+      setTimeout(() => showScanBanner(false), 2500);
+      toast(`扫描完成：新增 ${s.added}，移除 ${s.removed}`);
+      render();
+      return;
+    }
+    scanTimer = setTimeout(pollScan, 700);
+  } catch (e) { /* 停轮询 */ }
+}
+
+$("#scanHide").onclick = () => {
+  showScanBanner(false);
+  clearTimeout(scanTimer);
+};
+
+/* ---------------- 沉浸流 ---------------- */
+let immersiveList = [];
+function openImmersive(id) {
+  immersiveList = S.photos;
+  S.index = Math.max(0, immersiveList.findIndex((p) => p.id === id));
+  clearSelection();
+  document.body.classList.add("immersive-open");
+  $("#immersive").classList.add("open");
+  paint();
+}
+function paint() {
+  const p = immersiveList[S.index];
+  if (!p) return;
+  const video = $("#bigVideo");
+  const img = $("#bigImg");
+  if (p.is_video) {
+    video.style.display = "";
+    img.style.display = "none";
+    video.src = p.file;
+    video.poster = p.thumb;
+  } else {
+    video.style.display = "none";
+    video.pause?.();
+    video.removeAttribute("src");
+    img.style.display = "";
+    const raw = S.settings.fastview ? `${p.file}?max=1600` : p.file;
+    img.src = raw;
+  }
+  $("#bigImg").style.objectFit = S.settings.fill === "铺满裁切" ? "cover" : "contain";
+  $("#counter").textContent = `${S.index + 1} / ${immersiveList.length}`;
+  $("#infoTitle").textContent = p.name;
+  $("#infoSub").textContent = `${p.taken_at ? p.taken_at.slice(0, 16).replace("T", " ") : p.date} · ${p.camera || "未知设备"}`;
+  $("#kv").innerHTML = `
+    <dt>拍摄</dt><dd>${p.taken_at || p.date || "未知"}</dd>
+    <dt>设备</dt><dd>${p.camera || "—"}</dd>
+    <dt>镜头</dt><dd>${p.lens || "—"}</dd>
+    <dt>曝光</dt><dd>${p.iso ? `ISO ${p.iso} · f/${p.f_number} · ${p.exposure_time}s` : "—"}</dd>
+    <dt>尺寸</dt><dd>${p.width && p.height ? `${p.width} × ${p.height}` : "—"}</dd>
+    <dt>格式</dt><dd>${p.format || "—"}</dd>
+    <dt>大小</dt><dd>${humanSize(p.size)}</dd>
+    <dt>路径</dt><dd>${escapeHtml(p.path)}</dd>`;
+  $("#infoAlbums").innerHTML = `<span class="tag">${escapeHtml(S.albumName || "未分组")}</span>`;
+  {
+    const meta = Object.fromEntries((S.tags || []).map((x) => [x.name, x]));
+    const tags = p.tags || [];
+    const chips = tags.map((name) => {
+      const m = meta[name] || {};
+      const ic = m.icon ? `<i style="font-style:normal;color:${m.color || "inherit"}">${m.icon}</i> ` : "";
+      const border = m.color ? `border-color:${m.color}` : "";
+      return `<span class="tag" style="${border}">${ic}#${escapeHtml(name)}</span>`;
+    });
+    const fmt = p.format ? `<span class="tag" style="opacity:.75">#${escapeHtml(p.format)}</span>` : "";
+    $("#infoTags").innerHTML = chips.length
+      ? chips.join("") + fmt
+      : `${fmt}<span class="tag" style="opacity:.55">无标签</span>`;
+  }
+  $("#infoTags").onclick = () => editTagsFor([p]);
+  $("#actFav").textContent = (p.favorite ? "♥" : "♡") + " 收藏";
+  $("#actStar").textContent = "★ " + (p.stars || 0);
+  $("#floatFav").textContent = p.favorite ? "♥" : "♡";
+  $("#floatFav").classList.toggle("on", !!p.favorite);
+  $("#floatStar").style.color = (p.stars || 0) >= 4 ? "#f5b942" : "";
+}
+function closeImmersive() {
+  $("#immersive").classList.remove("open");
+  document.body.classList.remove("immersive-open");
+  render();
+}
+
+$("#prevBtn").onclick = $("#actPrev").onclick = () => {
+  S.index = (S.index - 1 + immersiveList.length) % immersiveList.length; paint();
+};
+$("#nextBtn").onclick = () => { S.index = (S.index + 1) % immersiveList.length; paint(); };
+$("#bigImg").onclick = () => { S.index = (S.index + 1) % immersiveList.length; paint(); };
+$("#actRaw").onclick = () => {
+  const p = immersiveList[S.index];
+  $("#bigImg").src = p.file;
+  toast("已切换到原图");
+};
+$("#actClose").onclick = closeImmersive;
+$("#floatClose").onclick = closeImmersive;
+$("#floatFav").onclick = () => $("#actFav").click();
+$("#floatStar").onclick = () => $("#actStar").click();
+$("#actFav").onclick = async () => {
+  const p = immersiveList[S.index];
+  p.favorite = !p.favorite;
+  await api("/photos/rating", { method: "POST", body: JSON.stringify({ ids: [p.id], favorite: p.favorite }) });
+  paint();
+};
+$("#actStar").onclick = async () => {
+  const p = immersiveList[S.index];
+  p.stars = ((p.stars || 0) + 1) % 6;
+  await api("/photos/rating", { method: "POST", body: JSON.stringify({ ids: [p.id], stars: p.stars }) });
+  paint();
+};
+$("#actAdd").onclick = async () => {
+  const p = immersiveList[S.index];
+  const albums = await loadAlbums();
+  if (!albums.length) return toast("先建一个相册");
+  const found = await uiChoose("加入哪个相册", albums.map((a) => ({
+    label: a.name, hint: `${a.count} 张`, value: a,
+  })));
+  if (!found) return;
+  await api(`/albums/${found.id}/photos`, { method: "POST", body: JSON.stringify({ ids: [p.id] }) });
+  toast("已加入相册");
+  refreshData();
+};
+$("#actSimilar").onclick = async () => {
+  const p = immersiveList[S.index];
+  const data = await api(`/photos/${p.id}/similar?threshold=8&limit=60`);
+  if (!data.items.length) return toast(data.hint || "没有相似图片");
+  immersiveList = data.items;
+  S.index = 0;
+  paint();
+  toast(`找到 ${data.count} 张相似（阈值 ${data.threshold}）`);
+};
+$("#actCopy").onclick = () => {
+  const p = immersiveList[S.index];
+  navigator.clipboard?.writeText(p.path).then(() => toast("路径已复制"));
+};
+$("#actLocate").onclick = () => {
+  const p = immersiveList[S.index];
+  if (p && p.path) revealPath(p.path);
+};
+$("#actRecycle").onclick = async () => {
+  const p = immersiveList[S.index];
+  await api("/photos/recycle", { method: "POST", body: JSON.stringify({ ids: [p.id] }) });
+  toast("已移到回收站");
+  immersiveList.splice(S.index, 1);
+  if (!immersiveList.length) return closeImmersive();
+  S.index = S.index % immersiveList.length;
+  paint();
+  refreshData();
+};
+
+document.addEventListener("keydown", (e) => {
+  const open = $("#immersive").classList.contains("open");
+  if (!open) {
+    if (e.key.toLowerCase() === "f" && S.photos.length && !e.target.closest("input,textarea")) {
+      e.preventDefault();
+      openImmersive(S.photos[0].id);
+    }
+    return;
+  }
+  if (e.key === "Escape") closeImmersive();
+  if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); $("#nextBtn").click(); }
+  if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); $("#prevBtn").click(); }
+  if (e.key.toLowerCase() === "l") $("#actFav").click();
+  if (/^[1-5]$/.test(e.key)) { immersiveList[S.index].stars = +e.key; $("#actStar").click(); }
+});
+
+/* ---------------- 多选 / 批量 ---------------- */
+function toggleSelect(id) {
+  if (S.selected.has(id)) S.selected.delete(id);
+  else S.selected.add(id);
+  const card = document.querySelector(`[data-photo="${id}"]`);
+  if (card) {
+    card.classList.toggle("sel", S.selected.has(id));
+    const box = card.querySelector(".check");
+    if (box) box.textContent = S.selected.has(id) ? "✓" : "";
+  }
+  updateBatchBar();
+}
+
+function updateBatchBar() {
+  const bar = $("#batchbar");
+  bar.classList.toggle("on", S.selected.size > 0);
+  $("#batchCount").textContent = `已选 ${S.selected.size} 张`;
+}
+
+function clearSelection() {
+  S.selected.clear();
+  document.querySelectorAll(".card.sel").forEach((c) => {
+    c.classList.remove("sel");
+    const box = c.querySelector(".check");
+    if (box) box.textContent = "";
+  });
+  updateBatchBar();
+}
+
+async function batchCall(payload, message) {
+  const ids = [...S.selected];
+  if (!ids.length) return;
+  const res = await api("/photos/batch", {
+    method: "POST",
+    body: JSON.stringify({ ids, ...payload }),
+  });
+  toast(message || `已更新 ${res.updated} 张`);
+  clearSelection();
+  refreshData();
+}
+
+$("#bClear").onclick = clearSelection;
+$("#bFav").onclick = () => batchCall({ favorite: true }, "已收藏");
+$("#bStar").onclick = async () => {
+  const value = await uiChoose("设置星级", [0, 1, 2, 3, 4, 5].map((n) => ({
+    label: n === 0 ? "未评分" : "★".repeat(n) + ` ${n} 星`, value: String(n),
+  })));
+  if (value === null) return;
+  batchCall({ stars: Math.max(0, Math.min(5, +value || 0)) }, `已设为 ${value} 星`);
+};
+$("#bRecycle").onclick = async () => {
+  const ids = [...S.selected];
+  if (!ids.length) return;
+  if (!await uiConfirm("请确认", `把选中的 ${ids.length} 张移到回收站？`)) return;
+  await api("/photos/recycle", { method: "POST", body: JSON.stringify({ ids }) });
+  toast(`已移入回收站 ${ids.length} 张`);
+  clearSelection();
+  render();
+};
+$("#bTag").onclick = async () => {
+  const picks = [...S.selected]
+    .map((id) => (S.photos || []).find((p) => p.id === id))
+    .filter(Boolean);
+  if (!picks.length) return toast("先选中图片");
+  await editTagsFor(picks);
+};
+$("#bAdd").onclick = async () => {
+  const albums = await loadAlbums();
+  if (!albums.length) return toast("先建一个相册");
+  const album = await uiChoose("加入哪个相册？", albums.map((a) => ({
+    label: a.name, hint: `${a.count} 张`, value: a,
+  })));
+  if (!album) return;
+  batchCall({ album_id: album.id }, `已加入「${album.name}」`);
+};
+
+/* ---------------- 拖拽入册 ---------------- */
+document.addEventListener("dragstart", (e) => {
+  const card = e.target.closest("[data-photo]");
+  if (!card) return;
+  const id = +card.dataset.photo;
+  if (!S.selected.has(id)) toggleSelect(id);
+  e.dataTransfer.setData("text/plain", "iib-photo");
+  e.dataTransfer.effectAllowed = "copy";
+});
+
+function bindAlbumDrop() {
+  document.querySelectorAll("[data-album]").forEach((el) => {
+    el.ondragover = (e) => { e.preventDefault(); el.classList.add("active"); };
+    el.ondragleave = () => el.classList.remove("active");
+    el.ondrop = async (e) => {
+      e.preventDefault();
+      el.classList.remove("active");
+      const ids = [...S.selected];
+      if (!ids.length) return;
+      await api(`/albums/${el.dataset.album}/photos`, {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      });
+      toast(`已加入相册 ${ids.length} 张`);
+      clearSelection();
+      render();
+    };
+  });
+}
+
+/* ---------------- 右键菜单 ---------------- */
+let ctxTarget = null;
+
+function openCtxMenu(x, y, items) {
+  const menu = $("#ctxmenu");
+  menu.innerHTML = items
+    .map((it) =>
+      it === "-"
+        ? "<hr/>"
+        : `<button data-act="${it.act}" class="${it.danger ? "danger" : ""}">${it.label}</button>`
+    )
+    .join("");
+  menu.style.left = `${Math.min(x, window.innerWidth - 200)}px`;
+  menu.style.top = `${Math.min(y, window.innerHeight - 380)}px`;
+  menu.classList.add("on");
+  menu.querySelectorAll("[data-act]").forEach((btn) => {
+    btn.onclick = async () => {
+      const item = items.find((i) => i && i.act === btn.dataset.act);
+      menu.classList.remove("on");
+      if (item && item.run) await item.run();
+    };
+  });
+}
+
+async function revealPath(path, select = true) {
+  try {
+    await api("/system/reveal", { method: "POST", body: JSON.stringify({ path, select }) });
+    toast("已在文件管理器中打开");
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+function copyPath(path) {
+  navigator.clipboard?.writeText(path);
+  toast("路径已复制");
+}
+
+async function addFolderToAlbumId(albumId, path) {
+  const mode = await uiChoose("包含子目录吗？", [
+    { label: "包含所有子目录", hint: "递归" },
+    { label: "只加当前目录", hint: "不递归" },
+  ]);
+  if (!mode) return;
+  const recursive = mode.label.startsWith("包含");
+  try {
+    const r = await api(`/albums/${albumId}/add-folder`, {
+      method: "POST",
+      body: JSON.stringify({ path, recursive }),
+    });
+    toast(r.matched ? `匹配 ${r.matched} 张，新增 ${r.added} 张` : "这个目录下没有已入库的图片");
+    S.albums = [];
+    render();
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+async function addFolderToAlbum(path) {
+  const albums = (await loadAlbums()).filter((a) => a.kind !== "smart");
+  if (!albums.length) {
+    if (!await uiConfirm("请确认", "还没有手动相册，用这个文件夹新建一个？")) return;
+    const name = await uiPrompt("新建相册", basename(path) || "新相册", "名称");
+    if (!name) return;
+    try {
+      const r = await api(`/albums/from-folder?name=${encodeURIComponent(name)}`, {
+        method: "POST",
+        body: JSON.stringify({ path, recursive: true }),
+      });
+      toast(`已新建「${r.name}」，加入 ${r.added} 张`);
+      S.albums = [];
+      render();
+    } catch (err) {
+      toast(err.message);
+    }
+    return;
+  }
+  const album = await uiChoose("整个文件夹加入哪个相册？", albums.map((a) => ({
+    label: a.name, hint: `${a.count} 张`, value: a,
+  })));
+  if (!album) return;
+  return addFolderToAlbumId(album.id, path);
+}
+
+function folderMenuItems(path, name) {
+  return [
+    { act: "enter", label: `在库中打开「${name || basename(path)}」`, run: () => {
+      S.folderPath = path;
+      S.view = "folders";
+      render();
+    } },
+    { act: "reveal", label: "打开路径", run: () => revealPath(path, false) },
+    { act: "copy", label: "复制路径", run: () => copyPath(path) },
+    "-",
+    { act: "addalbum", label: "整个文件夹加入相册…", run: () => addFolderToAlbum(path) },
+    { act: "newalbum", label: "用此文件夹新建相册", run: async () => {
+      const name = await uiPrompt("相册名", basename(path) || "新相册");
+      if (!name) return;
+      try {
+        const r = await api(`/albums/from-folder?name=${encodeURIComponent(name)}`, {
+          method: "POST",
+          body: JSON.stringify({ path, recursive: true }),
+        });
+        toast(`已新建「${r.name}」，加入 ${r.added} 张`);
+        S.albums = [];
+        render();
+      } catch (err) { toast(err.message); }
+    } },
+    { act: "filter", label: "筛选此目录（含子目录）", run: () => {
+      S.filters = { root: path, dir: "", format: "", camera: "", tag: "", album_id: "", date_from: "", date_to: "", favorite: false, min_stars: 0, hue: "", ratio: "" };
+      S.view = "timeline";
+      render();
+    } },
+    { act: "scan", label: "扫描此目录", run: async () => {
+      await api("/library/scan", { method: "POST" });
+      showScanBanner(true);
+      pollScan();
+    } },
+  ];
+}
+
+function pageMenuItems() {
+  return [
+    { act: "root", label: "打开第一个库根目录", run: async () => {
+      const roots = S.roots || [];
+      if (!roots.length) return toast("还没有根目录");
+      revealPath(roots[0].path, false);
+    } },
+    { act: "cache", label: "打开缓存目录", run: async () => {
+      try {
+        const info = await api("/cache");
+        revealPath(info.dir, false);
+      } catch (err) { toast(err.message); }
+    } },
+    { act: "db", label: "打开数据库目录", run: async () => {
+      try {
+        const info = await api("/backups");
+        revealPath(info.dir, false);
+      } catch (err) { toast(err.message); }
+    } },
+    "-",
+    { act: "refresh", label: "刷新", run: () => render() },
+  ];
+}
+
+function recycleMenuItems(id, path) {
+  return [
+    { act: "restore", label: "恢复", run: async () => {
+      await api("/recycle/restore", { method: "POST", body: JSON.stringify({ ids: [id] }) });
+      toast("已恢复");
+      render();
+    } },
+    { act: "reveal", label: "打开所在文件夹", run: () => revealPath(path) },
+    { act: "copy", label: "复制路径", run: () => copyPath(path) },
+    "-",
+    { act: "purge", danger: true, label: "彻底删除", run: async () => {
+      if (!await uiConfirm("请确认", "彻底删除？不可恢复")) return;
+      await api("/recycle/purge", { method: "POST", body: JSON.stringify({ ids: [id] }) });
+      toast("已彻底删除");
+      render();
+    } },
+  ];
+}
+
+function photoMenuItems(photo) {
+  return [
+    { act: "open", label: "打开", run: () => openImmersive(photo.id) },
+    { act: "fav", label: photo.favorite ? "取消收藏" : "收藏", run: async () => {
+      await api("/photos/rating", { method: "POST", body: JSON.stringify({ ids: [photo.id], favorite: !photo.favorite }) });
+      refreshData();
+    } },
+    { act: "tag", label: "编辑标签…", run: () => editTagsFor([photo]) },
+    { act: "album", label: "加入相册…", run: async () => {
+      const albums = await loadAlbums();
+      const manual = albums.filter((a) => a.kind !== "smart");
+      if (!manual.length) return toast("先建一个相册");
+      const album = await uiChoose("加入哪个相册？", manual.map((a) => ({
+        label: a.name, hint: `${a.count} 张`, value: a,
+      })));
+      if (!album) return;
+      await api(`/albums/${album.id}/photos`, { method: "POST", body: JSON.stringify({ ids: [photo.id] }) });
+      toast(`已加入「${album.name}」`);
+      refreshData();
+    } },
+    "-",
+    { act: "rename", label: "重命名…", run: async () => {
+      const name = await uiPrompt("重命名文件", photo.name, "文件名");
+      if (!name || name === photo.name) return;
+      try {
+        await api("/photos/rename", { method: "POST", body: JSON.stringify({ id: photo.id, name }) });
+        toast("已重命名");
+        refreshData();
+      } catch (err) { toast(err.message); }
+    } },
+    { act: "move", label: "移动到…", run: async () => {
+      const dest = await uiPrompt("移动到文件夹", photo.dir, "目 录");
+      if (!dest || dest === photo.dir) return;
+      try {
+        const res = await api("/photos/move", { method: "POST", body: JSON.stringify({ ids: [photo.id], dest }) });
+        toast(`已移动 ${res.moved || 1} 张`);
+        refreshData();
+      } catch (err) { toast(err.message); }
+    } },
+    { act: "copy", label: "复制路径", run: () => {
+      navigator.clipboard?.writeText(photo.path);
+      toast("路径已复制");
+    } },
+    { act: "reveal", label: "打开所在文件夹", run: () => revealPath(photo.path) },
+    "-",
+    { act: "recycle", label: "移到回收站", danger: true, run: async () => {
+      await api("/photos/recycle", { method: "POST", body: JSON.stringify({ ids: [photo.id] }) });
+      toast("已移入回收站");
+      refreshData();
+    } },
+  ];
+}
+
+const ALBUM_COLORS = [
+  { value: "#4c9aff", text: "蓝" }, { value: "#f5b942", text: "黄" },
+  { value: "#6ad39a", text: "绿" }, { value: "#b47cff", text: "紫" },
+  { value: "#e35d6a", text: "红" }, { value: "#3fb3b3", text: "青" },
+  { value: "#e8873a", text: "橙" },
+];
+
+async function editAlbum(album) {
+  const form = await uiForm("编辑相册", [
+    { key: "name", label: "名称", value: album.name },
+    { key: "description", label: "描述", value: album.description || "" },
+    { key: "color", label: "颜色", type: "select", value: album.color || "#4c9aff", options: ALBUM_COLORS },
+    { key: "icon", label: "图标", type: "icon", value: album.icon || "▢" },
+  ]);
+  if (!form) return;
+  const name = (form.name || "").trim();
+  if (!name) return toast("名称不能为空");
+  await api(`/albums/${album.id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ ...form, name }),
+  });
+  S.albums = [];
+  toast("已保存");
+  render();
+}
+
+function albumMenuItems(album) {
+  const items = [{ act: "open", label: "打开", run: () => openAlbum(album.id, album.name) }];
+  if (album.kind === "smart") {
+    items.push({ act: "rule", label: "编辑规则…", run: () => openRuleEditor(album) });
+  } else {
+    items.push({ act: "cover", label: "用最新一张当封面", run: async () => {
+      const photos = await api(`/albums/${album.id}/photos?limit=1`);
+      const first = (photos.items || [])[0];
+      if (!first) return toast("相册里还没有图");
+      await api(`/albums/${album.id}`, { method: "PATCH", body: JSON.stringify({ cover_image_id: first.id }) });
+      toast("封面已更新");
+      S.albums = [];
+      render();
+    } });
+    items.push({ act: "sub", label: "新建子相册…", run: async () => {
+      const name = await uiPrompt("子相册名");
+      if (!name) return;
+      await api("/albums", { method: "POST", body: JSON.stringify({ name, parent_id: album.id }) });
+      S.albums = [];
+      toast("子相册已创建");
+      render();
+    } });
+  }
+  items.push({ act: "edit", label: "编辑…", run: () => editAlbum(album) });
+  items.push("-");
+  items.push({ act: "delete", label: "删除相册", danger: true, run: async () => {
+    if (!await uiConfirm("请确认", "删除相册？只删分组，图片文件不受影响")) return;
+    await api(`/albums/${album.id}`, { method: "DELETE" });
+    S.albums = [];
+    if (S.view === "album" && S.albumId === album.id) S.view = "gallery";
+    toast("相册已删除");
+    render();
+  } });
+  return items;
+}
+
+document.addEventListener("contextmenu", (e) => {
+  // 图片卡
+  const card = e.target.closest("[data-photo]");
+  if (card) {
+    const photo = (S.photos || []).find((p) => String(p.id) === String(card.dataset.photo));
+    if (photo) {
+      e.preventDefault();
+      ctxTarget = photo.id;
+      return openCtxMenu(e.clientX, e.clientY, photoMenuItems(photo));
+    }
+  }
+
+  // 相册卡
+  const albumEl = e.target.closest("[data-open-album]");
+  if (albumEl) {
+    const album = (S.albums || []).find((a) => String(a.id) === String(albumEl.dataset.openAlbum));
+    if (album) {
+      e.preventDefault();
+      return openCtxMenu(e.clientX, e.clientY, albumMenuItems(album));
+    }
+  }
+
+  // 侧栏目录 / 文件夹视图卡片 / 设置里的根目录
+  const folderEl =
+    e.target.closest("[data-folder-node]") ||
+    e.target.closest("[data-folder]") ||
+    e.target.closest("[data-edit-root]");
+  if (folderEl) {
+    const raw =
+      folderEl.dataset.folderNode ||
+      folderEl.dataset.folder ||
+      folderEl.dataset.editRoot;
+    const path = decodeURIComponent(raw);
+    e.preventDefault();
+    return openCtxMenu(e.clientX, e.clientY, folderMenuItems(path, basename(path)));
+  }
+
+  // 回收站行
+  const rec = e.target.closest("[data-recycle]");
+  if (rec) {
+    const path = decodeURIComponent(rec.dataset.recyclePath || "");
+    e.preventDefault();
+    return openCtxMenu(e.clientX, e.clientY, recycleMenuItems(+rec.dataset.recycle, path));
+  }
+
+  // 沉浸流大图
+  const big = e.target.closest("#bigImg");
+  if (big && immersiveList.length) {
+    e.preventDefault();
+    return openCtxMenu(e.clientX, e.clientY, photoMenuItems(immersiveList[S.index]));
+  }
+
+  // 空白处：页面级菜单
+  if (!e.target.closest("#ctxmenu")) {
+    e.preventDefault();
+    return openCtxMenu(e.clientX, e.clientY, pageMenuItems());
+  }
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#ctxmenu")) $("#ctxmenu").classList.remove("on");
+  const more = e.target.closest("[data-more]");
+  if (more) {
+    e.stopPropagation();
+    const photo = (S.photos || []).find((p) => String(p.id) === String(more.dataset.more));
+    if (photo) {
+      const rect = more.getBoundingClientRect();
+      openCtxMenu(rect.left - 150, rect.bottom + 4, photoMenuItems(photo));
+    }
+  }
+});
+
+window.addEventListener("scroll", () => $("#ctxmenu").classList.remove("on"), true);
+
+/* ---------------- 分页：滚动加载 ---------------- */
+$("#content").addEventListener("scroll", async () => {
+  const el = $("#content");
+  if (el.scrollTop + el.clientHeight < el.scrollHeight - 400) return;
+  if (!S.nextCursor || S.loadingMore) return;
+  if (!["timeline", "search"].includes(S.view)) return;
+  S.loadingMore = true;
+  try {
+    const data = await api("/photos?" + queryString({ limit: "200", cursor: S.nextCursor }).toString());
+    S.nextCursor = data.next_cursor;
+    S.photos.push(...data.items);
+    el.insertAdjacentHTML("beforeend", timelineHtml(data.items));
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    S.loadingMore = false;
+  }
+});
+
+/* ---------------- 通用对话框 ---------------- */
+let dlgResolve = null;
+
+function openDialog({ title, bodyHtml = "", okText = "确定", cancelText = "取消", danger = false, showOk = true }) {
+  return new Promise((resolve) => {
+    const mask = $("#dlgMask");
+    $("#dlgTitle").textContent = title || "";
+    $("#dlgBody").innerHTML = bodyHtml;
+    const ok = $("#dlgOk");
+    const cancel = $("#dlgCancel");
+    ok.textContent = okText;
+    cancel.textContent = cancelText;
+    ok.className = danger ? "btn danger" : "btn primary";
+    ok.style.display = showOk ? "" : "none";
+    mask.classList.add("on");
+    dlgResolve = resolve;
+    const first = $("#dlgBody input, #dlgBody select, #dlgBody textarea");
+    setTimeout(() => {
+      (first || ok).focus();
+      if (first && first.select) first.select();
+    }, 30);
+  });
+}
+
+function closeDialog(result) {
+  $("#dlgMask").classList.remove("on");
+  const resolve = dlgResolve;
+  dlgResolve = null;
+  if (resolve) resolve(result);
+}
+
+$("#dlgOk").onclick = () => {
+  const fields = [...document.querySelectorAll("#dlgBody [data-field]")];
+  if (fields.length) {
+    const obj = {};
+    fields.forEach((el) => { obj[el.dataset.field] = el.value; });
+    return closeDialog(obj);
+  }
+  const input = $("#dlgBody input:not([data-novalue]), #dlgBody textarea:not([data-novalue])");
+  closeDialog(input ? input.value.trim() : true);
+};
+$("#dlgCancel").onclick = () => closeDialog(null);
+$("#dlgMask").onclick = (e) => { if (e.target === $("#dlgMask")) closeDialog(null); };
+document.addEventListener("keydown", (e) => {
+  if (!$("#dlgMask").classList.contains("on")) return;
+  if (e.key === "Escape") { e.preventDefault(); closeDialog(null); }
+  if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") { e.preventDefault(); $("#dlgOk").click(); }
+});
+
+async function uiPrompt(title, value = "", label = "", placeholder = "") {
+  const input = `<input id="dlgInput" value="${escapeHtml(String(value ?? ""))}" placeholder="${escapeHtml(placeholder)}" />`;
+  const result = await openDialog({
+    title,
+    bodyHtml: label ? `<label>${escapeHtml(label)}${input}</label>` : input,
+  });
+  return result === null || result === true ? null : String(result);
+}
+
+async function uiConfirm(title, message, options = {}) {
+  const result = await openDialog({
+    title,
+    bodyHtml: `<div class="msg">${escapeHtml(message)}</div>`,
+    okText: options.okText || "确定",
+    cancelText: options.cancelText || "取消",
+    danger: Boolean(options.danger),
+  });
+  return result === true;
+}
+
+async function uiChoose(title, items, emptyText = "没有可选项") {
+  if (!items.length) { toast(emptyText); return null; }
+  const body = `<div class="choices">${items
+    .map((it, i) => `<button class="choice" data-idx="${i}">${escapeHtml(it.label)}${
+      it.hint ? `<span class="k">${escapeHtml(it.hint)}</span>` : ""
+    }</button>`)
+    .join("")}</div>`;
+  const promise = openDialog({ title, bodyHtml: body, showOk: false });
+  document.querySelectorAll("#dlgBody .choice").forEach((el) => {
+    el.onclick = () => closeDialog({ picked: items[+el.dataset.idx] });
+  });
+  const result = await promise;
+  if (!result || !result.picked) return null;
+  const item = result.picked;
+  return item.value !== undefined ? item.value : item;
+}
+
+async function uiTagPicker(title, tags, selected = []) {
+  const chosen = new Set(selected);
+  const custom = (tags || []).filter((t) => t.type === "custom");
+  const body = `<div class="tp">
+    <input id="tpInput" data-novalue="1" placeholder="搜索标签，或输入新标签后回车" />
+    <div class="tp-list" id="tpList">
+      ${custom.map((t) => `<button class="tp-el" data-tp="${escapeHtml(t.name)}"
+        style="border-color:${t.color || "var(--line)"}">${
+        t.icon ? `<i style="color:${t.color || "inherit"};font-style:normal;margin-right:4px">${t.icon}</i>` : ""
+      }${escapeHtml(t.name)}${t.count ? `<span>${t.count}</span>` : ""}</button>`).join("")}
+      ${custom.length ? "" : '<span class="tp-empty">标签库还是空的，可以直接输入新标签</span>'}
+    </div>
+    <div class="tp-chosen" id="tpChosen"></div>
+  </div>`;
+  const promise = openDialog({ title, bodyHtml: body, okText: "应用" });
+  const listEl = $("#tpList");
+  const input = $("#tpInput");
+
+  const render = () => {
+    listEl.querySelectorAll("[data-tp]").forEach((el) => el.classList.toggle("on", chosen.has(el.dataset.tp)));
+    $("#tpChosen").textContent = chosen.size ? `已选：${[...chosen].join("、")}` : "";
+  };
+  const bindEl = (el) => {
+    el.onclick = () => {
+      const name = el.dataset.tp;
+      if (chosen.has(name)) chosen.delete(name); else chosen.add(name);
+      render();
+    };
+  };
+  listEl.querySelectorAll("[data-tp]").forEach(bindEl);
+  render();
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    e.stopPropagation();
+    const name = input.value.trim();
+    if (!name) return;
+    chosen.add(name);
+    const exists = [...listEl.querySelectorAll("[data-tp]")].some((el) => el.dataset.tp === name);
+    if (!exists) {
+      const el = document.createElement("button");
+      el.className = "tp-el";
+      el.dataset.tp = name;
+      el.textContent = name;
+      bindEl(el);
+      listEl.appendChild(el);
+    }
+    input.value = "";
+    render();
+  });
+  input.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    listEl.querySelectorAll("[data-tp]").forEach((el) => {
+      el.style.display = !q || el.dataset.tp.toLowerCase().includes(q) ? "" : "none";
+    });
+  });
+
+  const ok = await promise;
+  if (!ok) return null;
+  return [...chosen];
+}
+
+async function editTagsFor(photos) {
+  if (!photos || !photos.length) return;
+  const tags = await loadTags();
+  const current = new Set();
+  photos.forEach((p) => (p.tags || []).forEach((name) => current.add(name)));
+  const names = await uiTagPicker("编辑标签", tags, [...current]);
+  if (names === null) return;
+  const chosen = new Set(names);
+  const add = [...chosen].filter((n) => !current.has(n));
+  const remove = [...current].filter((n) => !chosen.has(n));
+  if (!add.length && !remove.length) return toast("标签没有变化");
+  const ids = photos.map((p) => p.id);
+  await api("/photos/batch", {
+    method: "POST",
+    body: JSON.stringify({ ids, add_tags: add, remove_tags: remove }),
+  });
+  toast(`已更新 ${ids.length} 张的标签`);
+  refreshData();
+}
+
+async function loadTags() {
+  const data = await api("/tags");
+  S.tags = data.items;
+  return data.items;
+}
+
+const ICON_CHOICES = [
+  "✈", "✦", "▣", "☺", "▢", "◇", "★", "☆", "♥", "♡",
+  "♪", "♫", "☀", "☾", "⚑", "✎", "✿", "❀", "☘", "⌂",
+  "✂", "☕", "✉", "☎", "⚙", "⏱", "⌛", "✚", "❄", "☂",
+  "♨", "⚡", "☯", "☮", "⛰", "≈", "▤", "▥", "▦", "▧",
+  "▨", "▩", "◈", "◉", "◎", "●", "○", "■", "□", "▲",
+  "△", "▼", "▽", "◆", "◐", "▶", "◀", "☐", "☑", "☰",
+];
+
+async function uiForm(title, fields, okText = "保存") {
+  const body = fields.map((f) => {
+    if (f.type === "icon") {
+      const grid = ICON_CHOICES.map((ic) =>
+        `<button type="button" class="ip ${ic === f.value ? "on" : ""}" data-ic="${ic}">${ic}</button>`
+      ).join("");
+      return `<label class="lab-block"><span class="lb">${escapeHtml(f.label)}</span>
+        <input type="hidden" data-field="${f.key}" value="${escapeHtml(String(f.value ?? ""))}" />
+        <div class="ip-grid">${grid}</div></label>`;
+    }
+    if (f.type === "select") {
+      const options = (f.options || []).map((o) =>
+        `<option value="${escapeHtml(o.value)}" ${String(o.value) === String(f.value) ? "selected" : ""}>${escapeHtml(o.text)}</option>`
+      ).join("");
+      return `<label>${escapeHtml(f.label)}<select data-field="${f.key}">${options}</select></label>`;
+    }
+    return `<label>${escapeHtml(f.label)}<input data-field="${f.key}" value="${escapeHtml(String(f.value ?? ""))}" placeholder="${escapeHtml(f.placeholder || "")}" /></label>`;
+  }).join("");
+  const promise = openDialog({ title, bodyHtml: body, okText });
+  document.querySelectorAll("#dlgBody [data-ic]").forEach((el) => {
+    el.onclick = () => {
+      const grid = el.closest(".ip-grid");
+      const input = grid.parentElement.querySelector("input[data-field]");
+      if (input) input.value = el.dataset.ic;
+      grid.querySelectorAll(".ip").forEach((x) => x.classList.toggle("on", x === el));
+    };
+  });
+  const result = await promise;
+  return result && typeof result === "object" ? result : null;
+}
+
+/* ---------------- 智能相册规则编辑器 ---------------- */
+let editingAlbumId = null;
+
+function fillRuleSelects() {
+  const rootSel = $("#ruleRoot");
+  rootSel.innerHTML = `<option value="">不限</option>` +
+    (S.roots || []).map((r) => `<option value="${escapeHtml(r.path)}">${escapeHtml(r.name)}</option>`).join("");
+  $("#ruleCamera").innerHTML = `<option value="">不限</option>` +
+    (S.cameras || []).filter((c) => c && c !== "未知")
+      .map((c) => `<option>${escapeHtml(c)}</option>`).join("");
+  $("#ruleFormat").innerHTML = `<option value="">不限</option>` +
+    ["JPEG", "PNG", "HEIC", "TIFF", "WEBP", "AVIF", "GIF", "BMP", "JXL", "RAW"]
+      .map((f) => `<option>${f}</option>`).join("");
+  $("#ruleTag").innerHTML = `<option value="">不限</option>` +
+    (S.tags || []).filter((t) => t.type === "custom")
+      .map((t) => `<option>${escapeHtml(t.name)}</option>`).join("");
+}
+
+function openRuleEditor(album) {
+  editingAlbumId = album ? album.id : null;
+  fillRuleSelects();
+  $("#ruleTitle").textContent = album ? `编辑规则 · ${album.name}` : "新建智能相册";
+  $("#ruleName").value = album ? album.name : "";
+  const rule = (album && album.rule) || {};
+  $("#ruleRoot").value = (rule.root_ids || [""])[0] || "";
+  $("#ruleCamera").value = (rule.camera || [""])[0] || "";
+  $("#ruleFormat").value = (rule.formats || [""])[0] || "";
+  $("#ruleTag").value = (rule.tags || [""])[0] || "";
+  $("#ruleStars").value = String((rule.rating || {}).min_stars || 0);
+  $("#ruleHue").value = String((rule.hue || [""])[0] ?? "");
+  $("#ruleFrom").value = (rule.date || {}).from || "";
+  $("#ruleTo").value = (rule.date || {}).to || "";
+  $("#rulePreview").textContent = "点「预览命中」看看有多少张";
+  $("#ruleModal").classList.add("on");
+}
+
+function collectRule() {
+  const rule = {};
+  const root = $("#ruleRoot").value;
+  if (root) rule.root_ids = [root];
+  const camera = $("#ruleCamera").value;
+  if (camera) rule.camera = [camera];
+  const format = $("#ruleFormat").value;
+  if (format) rule.formats = [format];
+  const tag = $("#ruleTag").value;
+  if (tag) rule.tags = [tag];
+  const stars = +$("#ruleStars").value;
+  if (stars) rule.rating = { min_stars: stars };
+  const hue = $("#ruleHue").value;
+  if (hue !== "") rule.hue = [+hue];
+  const from = $("#ruleFrom").value;
+  const to = $("#ruleTo").value;
+  if (from || to) rule.date = { from: from || null, to: to || null };
+  return rule;
+}
+
+$("#ruleCancel").onclick = () => $("#ruleModal").classList.remove("on");
+$("#rulePreviewBtn").onclick = async () => {
+  const rule = collectRule();
+  if (!Object.keys(rule).length) return ($("#rulePreview").textContent = "还没有条件");
+  const r = await api("/albums/rule/preview", { method: "POST", body: JSON.stringify({ rule }) });
+  $("#rulePreview").textContent = `命中 ${r.count} 张${r.capped ? "（上限 500）" : ""}`;
+};
+$("#ruleSave").onclick = async () => {
+  const name = ($("#ruleName").value || "").trim();
+  if (!name) return toast("先给相册起个名字");
+  const rule = collectRule();
+  if (!Object.keys(rule).length) return toast("至少设置一个条件");
+  if (editingAlbumId) {
+    await api(`/albums/${editingAlbumId}`, { method: "PATCH", body: JSON.stringify({ name, rule }) });
+  } else {
+    await api("/albums", { method: "POST", body: JSON.stringify({ name, kind: "smart", rule }) });
+  }
+  $("#ruleModal").classList.remove("on");
+  S.albums = [];
+  toast("已保存智能相册");
+  render();
+};
+
+/* ---------------- 全局交互 ---------------- */
+document.addEventListener("click", async (e) => {
+  const dup = e.target.closest("[data-dup]");
+  if (dup) {
+    e.stopPropagation();
+    const id = +dup.dataset.dup;
+    const data = await api(`/photos/${id}/duplicates`);
+    if (!data.items.length) return toast("没有重复项");
+    immersiveList = data.items;
+    S.index = 0;
+    clearSelection();
+    document.body.classList.add("immersive-open");
+    $("#immersive").classList.add("open");
+    paint();
+    return;
+  }
+  const star = e.target.closest("[data-setstar]");
+  if (star) {
+    e.stopPropagation();
+    const wrap = star.closest("[data-hstars]");
+    const id = +wrap.dataset.hstars;
+    const value = +star.dataset.setstar;
+    const photo = S.photos.find((p) => p.id === id);
+    const next = photo && photo.stars === value ? 0 : value;
+    await api("/photos/rating", { method: "POST", body: JSON.stringify({ ids: [id], stars: next }) });
+    wrap.innerHTML = starRow(next);
+    if (photo) photo.stars = next;
+    return;
+  }
+  const fav = e.target.closest("[data-hfav]");
+  if (fav) {
+    e.stopPropagation();
+    const id = +fav.dataset.hfav;
+    const photo = S.photos.find((p) => p.id === id);
+    const next = !(photo && photo.favorite);
+    await api("/photos/rating", { method: "POST", body: JSON.stringify({ ids: [id], favorite: next }) });
+    fav.classList.toggle("on", next);
+    fav.textContent = next ? "♥" : "♡";
+    if (photo) photo.favorite = next;
+    return;
+  }
+  if (e.target.closest(".more") || e.target.closest("#ctxmenu")) return;
+  const card = e.target.closest("[data-photo]");
+  if (!card) return;
+  const id = +card.dataset.photo;
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest(".check")) {
+    toggleSelect(id);
+    return;
+  }
+  openImmersive(id);
+});
+
+document.addEventListener("click", (e) => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const albumEl = e.target.closest("[data-album]");
+  const folderEl = e.target.closest("[data-folder-node]");
+  const rootEl = e.target.closest("[data-root]");
+  const navEl = e.target.closest("[data-nav]");
+  if (!albumEl && !folderEl && !rootEl && !navEl) return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  if (albumEl) {
+    const album = (S.albums || []).find((a) => String(a.id) === String(albumEl.dataset.album));
+    return openInNewTab({
+      view: "album",
+      albumId: +albumEl.dataset.album,
+      albumName: album ? album.name : "",
+    });
+  }
+  if (folderEl) {
+    return openInNewTab({
+      view: "folders",
+      folderPath: decodeURIComponent(folderEl.dataset.folderNode),
+    });
+  }
+  if (rootEl) {
+    return openInNewTab({
+      view: "timeline",
+      q: "",
+      filters: { ...S.filters, root: decodeURIComponent(rootEl.dataset.root) },
+    });
+  }
+  const view = navEl.dataset.nav;
+  const patch = { view, q: "" };
+  if (view === "timeline") patch.filters = { ...S.filters, root: "" };
+  return openInNewTab(patch);
+}, true);
+
+document.querySelectorAll("[data-nav]").forEach((el) => {
+  el.onclick = () => {
+    S.view = el.dataset.nav;
+    if (S.view !== "search") S.q = "";
+    if (S.view === "folders") S.folderPath = "";
+    if (S.view === "gallery") { S.albumId = null; S.albumName = ""; }
+    clearSelection();
+    render();
+  };
+});
+
+/* ---------------- 搜索历史与联想 ---------------- */
+S.history = (() => {
+  try { return JSON.parse(localStorage.getItem("iib.search.history") || "[]"); }
+  catch (e) { return []; }
+})();
+
+function rememberSearch(q) {
+  q = (q || "").trim();
+  if (!q) return;
+  S.history = [q, ...S.history.filter((x) => x !== q)].slice(0, 10);
+  try { localStorage.setItem("iib.search.history", JSON.stringify(S.history)); } catch (e) { /* 忽略 */ }
+}
+
+function renderSuggest() {
+  const box = $("#suggest");
+  if (!box) return;
+  const q = ($("#searchInput").value || "").trim().toLowerCase();
+  const rows = [];
+  (S.history || []).slice(0, 6).forEach((h) => rows.push(["history", `⟲ ${h}`, h]));
+  (S.albums || []).forEach((a) => {
+    if (rows.length < 10 && a.name.toLowerCase().includes(q)) rows.push(["album", `▦ ${a.name}`, a.name]);
+  });
+  (S.tags || []).forEach((tg) => {
+    if (rows.length < 12 && tg.name.toLowerCase().includes(q)) rows.push(["tag", `# ${tg.name}`, tg.name]);
+  });
+  box.innerHTML = rows
+    .map(([kind, label, value]) => `<div class="sg" data-sg="${kind}" data-value="${escapeHtml(value)}">
+      ${escapeHtml(label)}<span class="k">${kind === "history" ? "历史" : kind === "album" ? "相册" : "标签"}</span></div>`)
+    .join("") || `<div class="sg" style="color:var(--dim)">输入关键词，回车搜索</div>`;
+  box.classList.add("on");
+  box.querySelectorAll("[data-sg]").forEach((el) => {
+    el.onclick = () => {
+      $("#searchInput").value = el.dataset.value;
+      box.classList.remove("on");
+      S.q = el.dataset.value;
+      S.view = "search";
+      rememberSearch(S.q);
+      render();
+    };
+  });
+}
+
+$("#searchInput").addEventListener("input", () => renderSuggest());
+$("#searchInput").addEventListener("focus", () => renderSuggest());
+$("#searchInput").addEventListener("blur", () => {
+  setTimeout(() => { const box = $("#suggest"); if (box) box.classList.remove("on"); }, 160);
+});
+$("#searchInput").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  S.q = $("#searchInput").value.trim();
+  S.view = "search";
+  rememberSearch(S.q);
+  $("#suggest").classList.remove("on");
+  document.querySelectorAll(".nav .item").forEach((x) => x.classList.remove("active"));
+  render();
+});
+
+$("#scanBtn").onclick = () => doScan();
+
+/* ---------------- 移动端 ---------------- */
+/* 侧栏收起 */
+const MINI_KEY = "iib.sidebar.mini";
+function applyMini(on) {
+  document.querySelector(".app").classList.toggle("nav-mini", on);
+  const btn = $("#navToggle");
+  if (btn) btn.textContent = on ? "»" : "«";
+  try { localStorage.setItem(MINI_KEY, on ? "1" : "0"); } catch (e) { /* 忽略 */ }
+}
+$("#navToggle").onclick = () => {
+  applyMini(!document.querySelector(".app").classList.contains("nav-mini"));
+};
+if (localStorage.getItem(MINI_KEY) === "1") applyMini(true);
+else { const b = $("#navToggle"); if (b) b.textContent = "«"; }
+
+$("#menuBtn").onclick = () => document.body.classList.toggle("drawer-open");
+$("#drawerMask").onclick = () => document.body.classList.remove("drawer-open");
+document.querySelectorAll(".nav .item, .side-foot .item").forEach((el) => {
+  el.addEventListener("click", () => document.body.classList.remove("drawer-open"));
+});
+document.querySelectorAll("#tabbar button").forEach((b) => {
+  b.onclick = () => {
+    const tab = b.dataset.tab;
+    if (tab === "search") {
+      $("#searchInput").focus();
+      return;
+    }
+    S.view = tab;
+    S.q = "";
+    clearSelection();
+    render();
+  };
+});
+
+const HUE_NAMES = ["红", "橙", "黄", "绿", "青", "蓝", "紫", "粉", "棕", "黑", "白", "灰"];
+
+function renderTopChips() {
+  if (!S.filters) return;
+  const f = S.filters;
+  const items = [];
+  if (S.q) items.push(["q", `搜索：${S.q}`]);
+  if (f.root) items.push(["root", `来源：${(S.roots.find((r) => r.path === f.root) || {}).name || f.root}`]);
+  if (f.camera) items.push(["camera", `设备：${f.camera}`]);
+  if (f.tag) items.push(["tag", `标签：${f.tag}`]);
+  if (f.album_id) items.push(["album_id", `相册：${(S.albums.find((a) => String(a.id) === String(f.album_id)) || {}).name || f.album_id}`]);
+  if (f.format) items.push(["format", `格式：${f.format}`]);
+  if (f.min_stars) items.push(["min_stars", `≥ ${f.min_stars} 星`]);
+  if (f.favorite) items.push(["favorite", "仅收藏"]);
+  if (f.ratio) items.push(["ratio", `比例：${{ landscape: "横图", portrait: "竖图", square: "方图" }[f.ratio] || f.ratio}`]);
+  if (f.date_from || f.date_to) items.push(["date", `日期：${f.date_from || "…"} ~ ${f.date_to || "…"}`]);
+  if (f.hue) items.push(["hue", `颜色：${HUE_NAMES[+f.hue] || f.hue}`]);
+
+  const box = $("#topChips");
+  if (!box) return;
+  box.innerHTML = items
+    .map(([key, label]) => `<button class="chip on" data-clear-chip="${key}">${escapeHtml(label)} ✕</button>`)
+    .join("");
+
+  document.querySelectorAll("[data-clear-chip]").forEach((el) => {
+    el.onclick = () => {
+      const key = el.dataset.clearChip;
+      if (key === "q") { S.q = ""; $("#searchInput").value = ""; }
+      else if (key === "date") { f.date_from = ""; f.date_to = ""; }
+      else if (key === "favorite") f.favorite = false;
+      else if (key === "min_stars") f.min_stars = 0;
+      else f[key] = "";
+      render();
+    };
+  });
+}
+
+function syncNavActive() {
+  document.querySelectorAll("[data-nav]").forEach((el) => {
+    el.classList.toggle("active", el.dataset.nav === S.view);
+  });
+}
+
+function syncTopSeg() {
+  document.querySelectorAll("#modeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.mode === S.mode));
+  document.querySelectorAll("#layoutSeg button").forEach((b) => b.classList.toggle("on", b.dataset.layout === S.layout));
+  const show = ["timeline", "album", "folders"].includes(S.view);
+  $("#modeSeg").style.display = show ? "flex" : "none";
+  $("#layoutSeg").style.display = show ? "flex" : "none";
+  $("#btnImmersive").style.display = S.photos.length ? "" : "none";
+}
+
+document.querySelectorAll("#modeSeg button").forEach((b) => {
+  b.onclick = () => { S.mode = b.dataset.mode; render(); };
+});
+document.querySelectorAll("#layoutSeg button").forEach((b) => {
+  b.onclick = () => { S.layout = b.dataset.layout; render(); };
+});
+$("#btnImmersive").onclick = () => {
+  if (S.photos.length) openImmersive(S.photos[0].id);
+};
+
+function syncTab() {  const map = { timeline: "timeline", gallery: "gallery", album: "gallery", tags: "tags", settings: "settings", search: "search" };
+  const active = map[S.view] || "";
+  document.querySelectorAll("#tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === active));
+}
+
+document.addEventListener("click", (e) => {
+  const go = e.target.closest("[data-go]");
+  if (go) { S.view = go.dataset.go; render(); }
+});
+
+function escapeHtml(text) {
+  return String(text == null ? "" : text).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+function basename(p) { return String(p || "").split(/[\\/]/).pop(); }
+
+let changesTimer = null;
+
+async function pollChanges() {
+  try {
+    const r = await api(`/library/changes?since=${S.revision || 0}`);
+    if (r.changed) {
+      S.revision = r.revision;
+      const view = S.view;
+      const busy = $("#immersive").classList.contains("open");
+      if (!busy && ["timeline", "gallery", "album", "folders", "search"].includes(view)) {
+        render();
+        toast("检测到文件变化，已刷新");
+      }
+    }
+  } catch (err) { /* 忽略 */ }
+  clearTimeout(changesTimer);
+  changesTimer = setTimeout(pollChanges, 4000);
+}
+
+(async function boot() {
+  try {
+    S.settings = await api("/settings");
+  } catch (err) { /* 忽略 */ }
+  applyLang();
+  if (S.settings.start === "时间线") S.view = "timeline";
+  await loadRoots();
+  await loadAlbums();
+  initTabs();
+  try {
+    const stats = await api("/stats");
+    S.cameras = (stats.by_camera || []).map((c) => c.name);
+    S.tags = (await api("/tags")).items;
+  } catch (err) {
+    S.cameras = [];
+    S.tags = [];
+  }
+  render();
+  api("/library/scan/status").then((s) => {
+    if (s.running) { showScanBanner(true); pollScan(); }
+  }).catch(() => {});
+  api("/library/changes?since=0").then((r) => { S.revision = r.revision || 0; }).catch(() => {});
+  changesTimer = setTimeout(pollChanges, 4000);
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

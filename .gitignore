@@ -1,0 +1,51 @@
+# Python / 环境
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+out/
+
+# 模型与离线安装包（体积大，按需单独下载/打包）
+infinite-image-browsing/models/
+infinite-image-browsing/wheels/
+
+# 数据库与运行产物
+infinite-image-browsing/iib.db
+infinite-image-browsing/iib.db-*
+infinite-image-browsing/log.log
+*.log
+infinite-image-browsing/iib_db_backup/
+infinite-image-browsing/zip_temp/
+infinite-image-browsing/.env
+infinite-image-browsing/cache/
+
+# 前端依赖（dist 保留，便于直接运行）
+gallery-web/node_modules/
+gallery-web/.vite/
+
+# 示例/个人图片库
+二次元/
+samples/
+demo-library/
+*.iib_recycle/
+
+# 导出产物（每次导出单独生成）
+导出说明.txt
+
+# 编辑器 / 系统
+.vscode/
+.claude/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 环境变量
+.env
+!.env.example
+
+# 上游仓库 CI/资助元数据，本 fork 不需要
+infinite-image-browsing/.github/

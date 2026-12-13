@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>本地图库 · 原型</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#15181e; --panel-2:#1b1f27; --line:#242a34;
+    --text:#e7eaf0; --muted:#93a0b4; --dim:#6a7484;
+    --accent:#d03f0a; --accent-soft:rgba(208,63,10,.14);
+    --gold:#f5b942; --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.5 "PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  .app{display:grid;grid-template-columns:236px 1fr;height:100vh}
+
+  /* ============ 侧栏 ============ */
+  .side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .brand{display:flex;align-items:center;gap:9px;padding:18px 18px 14px;font-weight:700;letter-spacing:.3px}
+  .brand .dot{width:9px;height:9px;border-radius:3px;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  .nav{padding:6px 10px;overflow:auto;flex:1;min-height:0}
+  .nav h6{margin:14px 8px 6px;font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.08em}
+  .item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer;user-select:none}
+  .item:hover{background:var(--panel-2);color:var(--text)}
+  .item.active{background:var(--accent-soft);color:#ffb08a}
+  .item .ic{width:16px;text-align:center;font-size:13px;opacity:.9}
+  .item .cnt{margin-left:auto;font-size:11px;color:var(--dim)}
+  .sub{padding-left:26px;font-size:13px}
+  .sub .item{padding:6px 10px}
+  .swatch{width:7px;height:7px;border-radius:2px;flex:none}
+  .side-foot{border-top:1px solid var(--line);padding:8px 10px}
+
+  /* ============ 主区 ============ */
+  .main{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .top{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(15,17,21,.86);backdrop-filter:blur(8px)}
+  .search{flex:1;max-width:520px;display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;color:var(--dim)}
+  .search input{flex:1;background:none;border:0;outline:0;color:var(--text);font:inherit}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--panel-2);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:12.5px;white-space:nowrap}
+  .chip:hover{color:var(--text);border-color:#333a47}
+  .chip.on{background:var(--accent-soft);border-color:rgba(208,63,10,.5);color:#ffb08a}
+  .seg{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{padding:6px 12px;font-size:12.5px;color:var(--muted)}
+  .seg button.on{background:#262c37;color:var(--text)}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel-2);border-radius:9px;padding:7px 12px;font-size:13px;color:var(--muted)}
+  .btn:hover{color:var(--text);border-color:#39414f}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+
+  /* 扫描横幅 */
+  .scan{display:flex;align-items:center;gap:12px;padding:7px 18px;background:#171b22;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+  .scan .bar{flex:1;height:4px;border-radius:2px;background:#222833;overflow:hidden}
+  .scan .bar i{display:block;height:100%;width:12.3%;background:linear-gradient(90deg,var(--accent),#ff8a4c)}
+
+  /* 相册头 */
+  .album-head{display:flex;gap:16px;align-items:center;padding:18px 18px 10px}
+  .album-head .cover{width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--line)}
+  .album-head h1{margin:0;font-size:20px;letter-spacing:.2px}
+  .album-head .meta{color:var(--dim);font-size:12.5px;margin-top:3px}
+  .album-head .acts{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+  /* 工具栏 */
+  .toolbar{display:flex;align-items:center;gap:8px;padding:4px 18px 10px;color:var(--dim);font-size:12.5px}
+  .toolbar .sp{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+  /* 内容 */
+  .content{flex:1;overflow:auto;padding:0 18px 40px;min-height:0}
+  .day{display:flex;align-items:baseline;gap:10px;position:sticky;top:0;z-index:3;padding:14px 0 10px;background:linear-gradient(var(--bg) 72%,transparent)}
+  .day b{font-size:15px;font-weight:600}
+  .day span{color:var(--dim);font-size:12px}
+  .grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .grid.dense{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+  .masonry{columns:5 190px;column-gap:8px}
+  .masonry .card{break-inside:avoid;margin-bottom:8px}
+
+  .card{position:relative;border-radius:var(--radius);overflow:hidden;background:#1a1e26;cursor:pointer;isolation:isolate}
+  .card img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .35s ease,filter .2s}
+  .grid .card{aspect-ratio:1/1}
+  .masonry .card{aspect-ratio:auto}
+  .card:hover img{transform:scale(1.03)}
+  .card .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.42),transparent 34%,transparent 62%,rgba(0,0,0,.6));opacity:0;transition:opacity .18s}
+  .card:hover .veil{opacity:1}
+
+  .dup{position:absolute;top:8px;left:8px;background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.14);color:#dfe5ef;font-size:11px;border-radius:6px;padding:2px 7px;backdrop-filter:blur(4px)}
+  .fav{position:absolute;top:6px;right:8px;font-size:15px;opacity:0;transition:.15s;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+  .card:hover .fav,.fav.on{opacity:1}
+  .fav.on{color:#ff5a76}
+  .stars{position:absolute;right:8px;bottom:8px;display:flex;gap:2px;font-size:12px;opacity:0;transition:.15s}
+  .card:hover .stars{opacity:1}
+  .stars.always{opacity:1}
+  .stars i{color:rgba(255,255,255,.35);font-style:normal;cursor:pointer}
+  .stars i.on{color:var(--gold)}
+  .hover-date{position:absolute;left:9px;bottom:9px;font-size:11.5px;color:#d8dee9;opacity:0;transition:.15s;text-shadow:0 1px 4px #000}
+  .card:hover .hover-date{opacity:1}
+
+  /* 管理模式 */
+  .fileline{display:flex;flex-direction:column;gap:1px;padding:7px 3px 2px;font-size:12px}
+  .cell{display:flex;flex-direction:column;min-width:0}
+  .fileline b{font-weight:500;color:#d7dde7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fileline span{color:var(--dim);font-size:11.5px}
+  .manage .card{background:transparent;border-radius:6px}
+  .manage .card img{border-radius:6px;border:1px solid #1f242d}
+  .manage .card.sel img{outline:2px solid var(--accent);outline-offset:1px}
+  .check{position:absolute;top:7px;left:7px;width:17px;height:17px;border-radius:4px;border:1.5px solid rgba(255,255,255,.65);background:rgba(10,12,16,.5);opacity:0;transition:.15s;display:grid;place-items:center;font-size:11px}
+  .card:hover .check{opacity:1}
+  .card.sel .check{opacity:1;background:var(--accent);border-color:var(--accent);color:#fff}
+  .empty{padding:80px 0;text-align:center;color:var(--dim)}
+
+  /* ============ 相册画廊 ============ */
+  .gallery-head{display:flex;flex-direction:column;gap:10px;padding:20px 18px 6px}
+  .gh-top{display:flex;align-items:center;gap:12px}
+  .gh-top h1{margin:0;font-size:20px;letter-spacing:.2px}
+  .gh-top .meta{color:var(--dim);font-size:12.5px}
+  .gh-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .album-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));padding:10px 18px 40px}
+  .album-card{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;cursor:pointer;background:#1a1e26;border:1px solid var(--line)}
+  .album-card img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
+  .album-card:hover img{transform:scale(1.045)}
+  .album-card .ac-veil{position:absolute;inset:0;background:linear-gradient(180deg,transparent 38%,rgba(0,0,0,.8))}
+  .album-card .ac-info{position:absolute;left:12px;right:12px;bottom:11px}
+  .album-card .ac-info b{display:block;font-size:14.5px;letter-spacing:.2px}
+  .album-card .ac-info span{font-size:11.5px;color:#b9c2d0}
+  .album-card .badge{position:absolute;top:9px;left:9px;font-size:11px;background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:2px 7px;color:#cfd8e6}
+  .album-card.smart-card{border-style:dashed;border-color:#39414f}
+
+  /* ============ 通用视图头 ============ */
+  .view-head{display:flex;align-items:center;gap:12px;padding:20px 18px 8px;flex-wrap:wrap}
+  .view-head h1{margin:0;font-size:20px;letter-spacing:.2px}
+  .view-head .meta{color:var(--dim);font-size:12.5px}
+  .view-head .acts{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .mini-search{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:6px 10px;color:var(--dim);min-width:220px}
+  .mini-search input{flex:1;background:transparent;border:0;outline:0;color:var(--text);font:inherit;min-width:0}
+  .mini-search input::placeholder{color:var(--dim)}
+
+  /* ============ 设置页 ============ */
+  .settings-wrap{display:grid;grid-template-columns:186px 1fr;gap:10px;padding:16px 18px 60px;align-items:start}
+  .settings-nav{position:sticky;top:8px;display:flex;flex-direction:column;gap:2px}
+  .settings-nav .item{padding:7px 10px;font-size:13px}
+  .settings-body{min-width:0;display:flex;flex-direction:column;gap:22px}
+  .sect{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 16px 8px}
+  .sect h3{margin:14px 0 4px;font-size:14px}
+  .sect .desc{color:var(--dim);font-size:12px;margin-bottom:8px}
+  .srow{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid #1d222b}
+  .srow:first-of-type{border-top:0}
+  .srow .lab{flex:1;min-width:0}
+  .srow .lab b{display:block;font-weight:500;font-size:13px}
+  .srow .lab span{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+  .srow .ctl{flex:none;display:flex;gap:8px;align-items:center}
+  .switch{position:relative;width:38px;height:21px;border-radius:999px;background:#2a3140;cursor:pointer;transition:.16s;flex:none}
+  .switch i{position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#8c96a8;transition:.16s}
+  .switch.on{background:var(--accent)}
+  .switch.on i{left:20px;background:#fff}
+  .sinput{background:#12151b;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 9px;font:inherit;font-size:12.5px;min-width:180px;outline:0}
+  .sinput:focus{border-color:#3a4353}
+  .sselect{background:#12151b;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 9px;font:inherit;font-size:12.5px;outline:0}
+  .rng{width:150px;accent-color:#d03f0a}
+  .danger-zone{border-color:rgba(220,70,70,.35);background:rgba(220,70,70,.05)}
+  .danger-zone h3{color:#ff9b9b}
+  .btn.danger{color:#ff8f8f;border-color:rgba(220,70,70,.4)}
+  .btn.danger:hover{background:rgba(220,70,70,.14);color:#ffb3b3}
+  .restart-hint{position:sticky;bottom:0;margin:0 18px 10px;background:#2a2110;border:1px solid #5a4416;color:#f0cf8a;border-radius:9px;padding:8px 12px;font-size:12.5px;display:none}
+  .restart-hint.show{display:block}
+
+  /* ============ 重复图 ============ */
+  .dup-wrap{padding:0 18px 40px;display:flex;flex-direction:column;gap:12px}
+  .dup-card{display:grid;grid-template-columns:repeat(3,1fr) 190px;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .dup-card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px}
+  .dup-card .dm{display:flex;flex-direction:column;gap:6px;justify-content:center;font-size:12px;color:var(--dim)}
+  .dup-card .dm b{color:var(--text);font-size:13px}
+  .dup-card .dm .btn{align-self:flex-start}
+
+  /* ============ 回收站 ============ */
+  .rc-row{display:grid;grid-template-columns:56px 1fr 90px 130px auto;gap:12px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:8px}
+  .rc-row img{width:56px;height:56px;object-fit:cover;border-radius:7px}
+  .rc-row .n{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rc-row .p{color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rc-row .sz,.rc-row .dt{color:var(--dim);font-size:12px;text-align:right}
+
+  /* ============ 统计 ============ */
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 18px 10px}
+  .stat-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat-card .k{color:var(--dim);font-size:12px}
+  .stat-card .v{font-size:22px;font-weight:600;margin-top:4px}
+  .stat-card .s{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .bar-row{display:grid;grid-template-columns:110px 1fr 60px;gap:10px;align-items:center;font-size:12.5px;padding:5px 0}
+  .bar-row .track{height:8px;background:#1c222c;border-radius:4px;overflow:hidden}
+  .bar-row .track i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#ff9452);border-radius:4px}
+  .heatmap{display:grid;grid-template-columns:repeat(52,1fr);gap:3px;padding:6px 0}
+  .heatmap i{display:block;aspect-ratio:1/1;border-radius:2px;background:#1b2129}
+
+  .search-sect .ss-head{display:flex;align-items:baseline;gap:8px;margin:0 0 10px}
+  .search-sect .ss-head b{font-size:14px}
+  .search-sect .ss-head span{color:var(--dim);font-size:12px}
+
+  /* ============ 空状态增强 ============ */
+  .empty .btn{margin-top:12px}
+  .info{display:flex;flex-direction:column;padding:0;overflow:hidden;gap:0}
+  .info-scroll{padding:18px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:14px;min-height:0}
+  .actgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;border-top:1px solid #171b22;background:#0a0c10}
+  .actgrid .act{flex-direction:column;gap:4px;padding:9px 3px;font-size:11px;justify-content:center;text-align:center}
+  .float-acts{position:absolute;top:14px;right:14px;display:flex;gap:8px;z-index:4}
+  .float-acts button{width:34px;height:34px;border-radius:50%;background:rgba(12,14,18,.62);border:1px solid rgba(255,255,255,.14);color:#dfe5ef;font-size:15px;display:grid;place-items:center;backdrop-filter:blur(4px)}
+  .float-acts button:hover{background:rgba(255,255,255,.16)}
+  .float-acts .on{color:#ff5a76;border-color:rgba(255,90,118,.55)}
+
+  /* ============ 沉浸流 ============ */
+  .immersive{position:fixed;inset:0;background:#08090c;z-index:50;display:none;grid-template-columns:1fr 340px}
+  .immersive.open{display:grid}
+  body.immersive-open .tabbar{display:none!important}
+  .stage{position:relative;display:grid;place-items:center;min-width:0;background:
+     radial-gradient(1200px 700px at 50% 40%,rgba(255,255,255,.05),transparent 70%),#08090c}
+  .stage img{max-width:84%;max-height:88vh;object-fit:contain;border-radius:8px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .stage .navbtn{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:64px;border-radius:8px;background:rgba(255,255,255,.06);color:#cfd6e2;font-size:18px;z-index:3}
+  .stage .navbtn:hover{background:rgba(255,255,255,.12)}
+  .stage .navbtn.l{left:14px}.stage .navbtn.r{right:14px}
+  .counter{position:absolute;left:16px;top:14px;font-size:12px;color:#98a2b3;background:rgba(255,255,255,.06);padding:4px 10px;border-radius:999px}
+  .hint{position:absolute;left:16px;bottom:16px;font-size:11.5px;color:#6f7889}
+  .hint kbd{background:#1c212b;border:1px solid #2b3240;border-bottom-width:2px;border-radius:4px;padding:1px 5px;font:inherit;color:#aeb7c5;margin-right:2px}
+
+  .info{border-left:1px solid #171b22;background:#0c0e12;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+  .info .who{display:flex;gap:10px;align-items:center}
+  .info .who .ava{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#d03f0a,#f5b942);display:grid;place-items:center;font-size:15px}
+  .info h3{margin:0;font-size:14px}
+  .info .sub2{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .kv{display:grid;grid-template-columns:76px 1fr;gap:6px 10px;font-size:12.5px}
+  .kv dt{color:var(--dim)}
+  .kv dd{margin:0;color:#d5dbe6;word-break:break-all}
+  .tagrow{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{background:#1a1f28;border:1px solid #262d39;border-radius:999px;padding:3px 9px;font-size:11.5px;color:#aab4c4}
+  .info .close{margin-left:auto}
+  .actbar{display:flex;gap:6px;align-items:center;padding:10px;border-top:1px solid #171b22;background:#0a0c10;grid-column:1/-1}
+  .act{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:8px;color:#b9c2d0;font-size:12.5px}
+  .act:hover{background:#151a22;color:#fff}
+  .act.danger:hover{background:rgba(220,60,60,.14);color:#ff8080}
+  .actbar .right{margin-left:auto;color:var(--dim);font-size:11.5px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#20262f;border:1px solid #2d3542;color:#e2e8f2;padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.22s;z-index:80;pointer-events:none}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .icon-btn{display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-size:15px;flex:none}
+
+  @media (max-width: 900px){
+    .app{grid-template-columns:1fr}
+    /* 侧栏变抽屉 */
+    .side{position:fixed;left:0;top:0;bottom:0;width:272px;z-index:60;
+      transform:translateX(-102%);transition:transform .22s ease;box-shadow:20px 0 40px rgba(0,0,0,.35)}
+    body.drawer-open .side{transform:none}
+    .drawer-mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:59;display:none}
+    body.drawer-open .drawer-mask{display:block}
+    .mobile-only{display:flex!important}
+    /* 顶栏：菜单 + 搜索 */
+    .top{padding:9px 12px;gap:8px}
+    .top .search{max-width:none}
+    .top .chips,.top #modeSeg,.top #layoutSeg,.top #btnImmersive{display:none!important}
+    /* 底部标签栏 */
+    .tabbar{display:grid!important}
+    .content{padding:0 12px 84px}
+    .album-head{padding:14px 12px 6px;gap:10px}
+    .album-head .cover{width:48px;height:48px}
+    .album-head h1{font-size:17px}
+    .album-head .acts .btn{display:none}
+    .album-head .acts #backGallery{display:inline-flex}
+    .view-head{padding:14px 12px 6px}
+    .view-head h1{font-size:18px}
+    .view-head .acts{flex-wrap:wrap}
+    .view-head .mini-search{display:none}
+    .gallery-head{padding:14px 12px 4px}
+    .gh-top h1{font-size:18px}
+    .gh-top .meta{display:none}
+    .album-grid{grid-template-columns:repeat(2,1fr);gap:10px;padding:8px 12px 40px}
+    .album-card .ac-info b{font-size:13px}
+    .grid{grid-template-columns:repeat(2,1fr)!important;gap:6px}
+    .masonry{columns:2}
+    .day{padding:10px 0 8px}
+    .day b{font-size:13.5px}
+    .settings-wrap{grid-template-columns:1fr;padding:12px 12px 90px}
+    .settings-nav{position:static;flex-direction:row;overflow:auto;gap:6px;padding-bottom:6px}
+    .settings-nav .item{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+    .settings-nav .item.active{background:var(--accent-soft)}
+    .srow{flex-wrap:wrap}
+    .srow .ctl{width:100%;justify-content:flex-start}
+    .stat-grid{grid-template-columns:repeat(2,1fr);padding:0 12px 10px}
+    .dup-card{grid-template-columns:repeat(3,1fr);gap:6px}
+    .dup-card .dm{grid-column:1/-1}
+    .rc-row{grid-template-columns:44px 1fr auto;gap:8px}
+    .rc-row .sz,.rc-row .dt{display:none}
+    .sc{}
+    /* 沉浸流：图上 + 底部信息抽屉 */
+    .immersive{grid-template-columns:1fr;grid-template-rows:1fr auto}
+    .stage img{max-width:100%;max-height:52vh}
+    .info{display:flex;max-height:44vh;border-left:0;border-top:1px solid #1a1f28;border-radius:14px 14px 0 0}
+    .info-scroll{padding:14px}
+    .actgrid{grid-template-columns:repeat(4,1fr)}
+    .float-acts{top:10px;right:10px}
+    .hint{display:none}
+    .stage .navbtn{width:30px;height:46px;font-size:15px}
+  }
+  .mobile-only{display:none}
+  .drawer-mask{display:none}
+
+  /* 底部标签栏（桌面隐藏） */
+  .tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:55;
+    grid-template-columns:repeat(5,1fr);background:rgba(17,20,26,.96);
+    border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(10px)}
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--dim);padding:4px 0}
+  .tabbar button .ti{font-size:16px;line-height:1}
+  .tabbar button.on{color:#ff9b6b}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 侧栏 -->
+  <aside class="side">
+    <div class="brand"><span class="dot"></span> 本地图库</div>
+    <nav class="nav">
+      <div class="item" data-nav="timeline"><span class="ic">◷</span>时间线</div>
+
+      <h6>相册</h6>
+      <div class="item active" data-gallery="1"><span class="ic">▦</span>全部相册<span class="cnt">9</span></div>
+      <div class="item" data-album="旅行" data-nav="album"><span class="ic">▤</span>旅行<span class="cnt">47</span></div>
+      <div class="sub">
+        <div class="item" data-album="2024 京都" data-nav="album"><span class="ic">▢</span>2024 京都<span class="cnt">86</span></div>
+        <div class="item" data-album="海边" data-nav="album"><span class="ic">▢</span>海边<span class="cnt">42</span></div>
+      </div>
+      <div class="item" data-album="表情包" data-nav="album"><span class="ic">☺</span>表情包<span class="cnt">312</span></div>
+      <div class="item" data-album="壁纸" data-nav="album"><span class="ic">✦</span>壁纸<span class="cnt">74</span></div>
+      <div class="item" data-album="截图" data-nav="album"><span class="ic">▣</span>截图<span class="cnt">1,204</span></div>
+      <div class="item" data-nav="smart" style="color:#8a93a5"><span class="ic">◇</span>最近 30 天 · 横图</div>
+
+      <h6>文件夹</h6>
+      <div class="item" data-root="手机相册"><span class="swatch" style="background:#4c9aff"></span>手机相册<span class="cnt">6.2w</span></div>
+      <div class="item" data-root="截图"><span class="swatch" style="background:#f5b942"></span>截图<span class="cnt">1.2w</span></div>
+      <div class="item" data-root="微信群存图"><span class="swatch" style="background:#6ad39a"></span>微信群存图<span class="cnt">8,431</span></div>
+      <div class="item" data-root="壁纸"><span class="swatch" style="background:#b47cff"></span>壁纸<span class="cnt">1,208</span></div>
+
+      <h6>其他</h6>
+      <div class="item" data-nav="tags"><span class="ic">#</span>标签</div>
+      <div class="item" data-nav="dupes"><span class="ic">⧉</span>重复图<span class="cnt">3,214 组</span></div>
+      <div class="item" data-nav="recycle"><span class="ic">♻</span>回收站<span class="cnt">8.2 GB</span></div>
+    </nav>
+    <div class="side-foot">
+      <div class="item" data-nav="stats"><span class="ic">▥</span>统计</div>
+      <div class="item" data-nav="settings"><span class="ic">⚙</span>设置</div>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <div class="top">
+      <button class="icon-btn mobile-only" id="menuBtn" aria-label="菜单">☰</button>
+      <div class="search">🔍 <input placeholder="搜索图片 / 相册 / 标签 / 设备…（回车）" /></div>
+      <div class="chips">
+        <button class="chip on">旅行 ✕</button>
+        <button class="chip">来源 ▾</button>
+        <button class="chip">日期 ▾</button>
+        <button class="chip">设备 ▾</button>
+        <button class="chip">★ ≥ 4</button>
+      </div>
+      <div class="seg" id="modeSeg">
+        <button class="on" data-mode="album">相册</button>
+        <button data-mode="manage">文件夹</button>
+      </div>
+      <div class="seg" id="layoutSeg">
+        <button class="on" data-layout="timeline">时间线</button>
+        <button data-layout="grid">网格</button>
+        <button data-layout="masonry">瀑布流</button>
+      </div>
+      <button class="btn primary" id="btnImmersive">▶ 沉浸流 <span style="opacity:.7">F</span></button>
+    </div>
+
+    <div class="scan">
+      <span>正在索引 12,340 / 100,000</span>
+      <span class="bar"><i></i></span>
+      <span>约 3 分钟</span>
+      <button class="btn" style="padding:3px 9px;font-size:12px">暂停</button>
+      <button class="btn" style="padding:3px 9px;font-size:12px">隐藏</button>
+    </div>
+
+    <div class="album-head" id="albumHead">
+      <img class="cover" id="coverImg" src="img/photo_1.jpg" alt="" />
+      <div>
+        <h1 id="albumTitle">旅行</h1>
+        <div class="meta" id="albumMeta">128 张 · 2024-05 ~ 2024-12 · 约 1.9 GB · iPhone 15 Pro / ILCE-7M3</div>
+      </div>
+      <div class="acts">
+        <button class="btn" id="backGallery">← 全部相册</button>
+        <button class="btn">＋ 子相册</button>
+        <button class="btn">封面</button>
+        <button class="btn">⋯</button>
+      </div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <span id="countLine">128 张</span>
+      <span class="sp">
+        <span style="color:var(--dim)">排序</span>
+        <div class="seg" id="sortSeg"><button class="on">拍摄时间</button><button>加入时间</button></div>
+        <span style="color:var(--dim)">缩放</span>
+        <input type="range" min="140" max="300" value="190" id="zoom" />
+      </span>
+    </div>
+
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<div class="drawer-mask" id="drawerMask"></div>
+
+<nav class="tabbar" id="tabbar">
+  <button data-tab="timeline" class="on"><span class="ti">◷</span>时间线</button>
+  <button data-tab="gallery"><span class="ti">▦</span>相册</button>
+  <button data-tab="folders"><span class="ti">▤</span>文件夹</button>
+  <button data-tab="search"><span class="ti">🔍</span>搜索</button>
+  <button data-tab="settings"><span class="ti">⚙</span>设置</button>
+</nav>
+
+<!-- 沉浸流 -->
+<div class="immersive" id="immersive">
+  <div class="stage">
+    <span class="counter" id="counter">1 / 128</span>
+    <div class="float-acts">
+      <button id="floatFav" title="收藏">♡</button>
+      <button id="floatStar" title="打分">★</button>
+      <button id="floatClose" title="关闭">✕</button>
+    </div>
+    <button class="navbtn l" id="prevBtn">‹</button>
+    <img id="bigImg" src="" alt="" />
+    <button class="navbtn r" id="nextBtn">›</button>
+    <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> 切换 · <kbd>L</kbd> 收藏 · <kbd>1-5</kbd> 打分 · <kbd>Esc</kbd> 退出</div>
+  </div>
+  <aside class="info">
+    <div class="info-scroll">
+    <div class="who">
+      <div class="ava">📷</div>
+      <div>
+        <h3 id="infoTitle">IMG_2043.HEIC</h3>
+        <div class="sub2" id="infoSub">2024-05-18 14:32 · iPhone 15 Pro</div>
+      </div>
+    </div>
+    <dl class="kv" id="kv"></dl>
+    <div>
+      <div style="color:var(--dim);font-size:11.5px;margin-bottom:6px">所属相册</div>
+      <div class="tagrow" id="infoAlbums"></div>
+    </div>
+    <div>
+      <div style="color:var(--dim);font-size:11.5px;margin-bottom:6px">标签</div>
+      <div class="tagrow" id="infoTags"></div>
+    </div>
+    </div>
+    <div class="actgrid">
+      <button class="act" id="actFav">♡ 收藏</button>
+      <button class="act" id="actStar">★ 4</button>
+      <button class="act">＋ 入册</button>
+      <button class="act"># 标签</button>
+      <button class="act">▢ 定位</button>
+      <button class="act">⧉ 复制</button>
+      <button class="act danger">♻ 删除</button>
+      <button class="act">⋯ 更多</button>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- 假数据 ---------------- */
+const RAW = [
+  ["photo_1","2024-05-18",0,"iPhone 15 Pro","24mm",100,"f/1.8","1/120","4032×3024",["旅行","海边"],4,1],
+  ["photo_2","2024-05-18",1,"iPhone 15 Pro","24mm",64,"f/1.8","1/240","4032×3024",["旅行"],3,0],
+  ["photo_3","2024-05-18",2,"iPhone 15 Pro","24mm",200,"f/1.8","1/60","3024×4032",["旅行"],0,0],
+  ["photo_4","2024-05-18",3,"iPhone 15 Pro","24mm",50,"f/2.2","1/500","4032×3024",["旅行","海边"],5,1],
+  ["shot_1","2024-06-02",4,"Screenshot","-",0,"-","-","1170×2532",["截图"],0,0],
+  ["meme_1","2024-06-02",5,"WeChat","-",0,"-","-","600×600",["表情包"],0,0],
+  ["photo_5","2024-06-21",6,"ILCE-7M3","FE 35mm F1.8",400,"f/2.8","1/1000","6000×4000",["旅行","2024 京都"],5,1],
+  ["photo_6","2024-06-21",7,"ILCE-7M3","FE 35mm F1.8",800,"f/2.8","1/500","6000×4000",["旅行","2024 京都"],4,0],
+  ["photo_7","2024-06-21",8,"ILCE-7M3","FE 85mm F1.8",200,"f/1.8","1/2000","4000×6000",["旅行","2024 京都"],5,1],
+  ["photo_8","2024-06-22",9,"ILCE-7M3","FE 85mm F1.8",100,"f/4","1/250","6000×4000",["旅行","2024 京都"],2,0],
+  ["meme_2","2024-07-04",10,"WeChat","-",0,"-","-","600×600",["表情包"],0,0],
+  ["meme_3","2024-07-04",11,"WeChat","-",0,"-","-","600×600",["表情包"],0,0],
+  ["shot_2","2024-07-19",12,"Screenshot","-",0,"-","-","1170×2532",["截图"],0,0],
+  ["photo_9","2024-08-03",13,"iPhone 15 Pro","24mm",32,"f/1.8","1/1000","4032×3024",["旅行","海边"],4,1],
+  ["photo_10","2024-08-03",14,"iPhone 15 Pro","24mm",32,"f/1.8","1/800","4032×3024",["旅行","海边"],3,0],
+  ["photo_11","2024-08-03",15,"iPhone 15 Pro","77mm",125,"f/2.8","1/640","3024×4032",["旅行"],0,0],
+  ["wall_1","2024-09-11",16,"Pinterest","-",0,"-","-","1080×1920",["壁纸"],0,0],
+  ["wall_2","2024-09-11",17,"Pinterest","-",0,"-","-","1080×1920",["壁纸"],0,0],
+  ["photo_12","2024-09-28",18,"ILCE-7M3","FE 16-35mm F2.8",100,"f/8","1/125","6000×4000",["旅行"],4,1],
+  ["meme_4","2024-10-05",19,"WeChat","-",0,"-","-","600×600",["表情包"],0,0],
+  ["meme_5","2024-10-05",20,"WeChat","-",0,"-","-","600×600",["表情包"],0,0],
+  ["shot_3","2024-10-22",21,"Screenshot","-",0,"-","-","1170×2532",["截图"],0,0],
+  ["shot_4","2024-10-22",22,"Screenshot","-",0,"-","-","1170×2532",["截图"],0,0],
+  ["wall_3","2024-11-08",23,"Pinterest","-",0,"-","-","1080×1920",["壁纸"],0,0],
+  ["shot_5","2024-11-20",24,"Screenshot","-",0,"-","-","1170×2532",["截图"],0,0],
+  ["photo_1","2024-12-01",25,"iPhone 15 Pro","24mm",80,"f/1.8","1/200","4032×3024",["旅行"],3,1],
+  ["shot_6","2024-12-06",26,"Screenshot","-",0,"-","-","1170×2532",["截图"],0,0],
+  ["wall_4","2024-12-09",27,"Pinterest","-",0,"-","-","1080×1920",["壁纸"],0,0],
+];
+
+const NAME_SRC = ["photo_1","photo_2","photo_3","photo_4","shot_1","meme_1","photo_5","photo_6","photo_7","photo_8","meme_2","meme_3","shot_2","photo_9","photo_10","photo_11","wall_1","wall_2","photo_12","meme_4","meme_5","shot_3","shot_4","wall_3","shot_5","photo_1","shot_6","wall_4"];
+
+const photos = RAW.map((r,i)=>{
+  const [srcName,date,,camera,lens,iso,f,shutter,dims,albums,stars,fav] = r;
+  const fileExt = srcName.startsWith("shot")?"PNG": srcName.startsWith("meme")?"JPG":"HEIC";
+  const base = srcName.replace(/^[a-z]+_/,"").padStart(4,"0");
+  return {
+    id:i, src:`img/${srcName}.jpg`, name:`IMG_${base}.${fileExt}`,
+    date, camera, lens, iso, f, shutter, dims, albums,
+    stars, fav, dup: (i%9===0)?3:(i%13===0?2:0),
+    size: (2.1 + (i%17)*0.83).toFixed(1)+" MB",
+    loc: "D:\\Pictures\\手机相册\\"+date.slice(0,4)+"\\"+date.slice(5,7)+"\\",
+    w: parseInt(dims.split("×")[0]), h: parseInt(dims.split("×")[1])
+  };
+});
+
+/* 追加更多图片 + 把日期聚合成"每天若干张"，让时间线看起来像真实库 */
+(function extend(){
+  const plan = [["2024-04-12",5],["2024-03-30",4],["2024-03-02",6],["2024-02-14",4],["2024-01-20",5],["2023-12-24",6],["2023-11-05",4]];
+  let nid = photos.length;
+  plan.forEach(([d,cnt])=>{
+    for(let i=0;i<cnt;i++){
+      const p = photos[(nid*7)%28];
+      photos.push({ ...p, id:nid++, date:d, albums:["旅行"], stars:0, fav:false, dup:(nid%11===0?2:0) });
+    }
+  });
+
+  const dayPlan = [["2024-12-09",8],["2024-12-06",6],["2024-11-20",7],["2024-10-22",9],
+                   ["2024-09-28",6],["2024-08-03",8],["2024-06-21",7],["2024-05-18",6],
+                   ["2024-04-12",5],["2024-03-02",4],["2024-01-20",4]];
+  let k = 0;
+  dayPlan.forEach(([d,cnt])=>{ for(let i=0;i<cnt && k<photos.length;i++){ photos[k].date = d; k++; } });
+})();
+
+/* ---------------- 状态 ---------------- */
+const S = { view:"gallery", mode:"album", layout:"timeline", album:"旅行", q:"旅行",
+  stars:Object.fromEntries(photos.map(p=>[p.id,p.stars])),
+  favs:Object.fromEntries(photos.map(p=>[p.id,!!p.fav])),
+  albumSort:"最近更新", albumType:"全部", index:0,
+  settings:{
+    lang:"中文", theme:"跟随系统", start:"相册画廊",
+    scanInterval:"90 秒", thumb:"256", density:190, layout:"时间线", bucket:"天",
+    collapse:true, lqip:true, fastview:false, fill:"完整显示", slide:"5 秒",
+    gps:false, color:true, phash:8, autoHash:true,
+    cacheDir:"C:\\Users\\john\\AppData\\Local\\IIB\\cache", cacheMax:"8 GB",
+    listen:"127.0.0.1", port:"8000", ai:false, backup:true
+  }
+};
+const $ = s=>document.querySelector(s);
+const content = $("#content");
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),1600); }
+
+function weekday(d){ return "日一二三四五六"[new Date(d+"T00:00:00").getDay()]; }
+function fmtDate(d){ const [y,m,dd]=d.split("-"); return `${y} 年 ${+m} 月 ${+dd} 日 · 周${weekday(d)}`; }
+
+function starsHtml(id, always){
+  const n = S.stars[id]||0;
+  let h = `<div class="stars ${always?'always':''}" data-id="${id}">`;
+  for(let i=1;i<=5;i++) h += `<i class="${i<=n?'on':''}" data-star="${i}">★</i>`;
+  return h+"</div>";
+}
+
+function cardHtml(p, dense){
+  const dup = p.dup? `<span class="dup" data-dup="${p.id}">×${p.dup}</span>`:"";
+  const fav = `<span class="fav ${S.favs[p.id]?'on':''}" data-fav="${p.id}">${S.favs[p.id]?'♥':'♡'}</span>`;
+  const st  = starsHtml(p.id, (S.stars[p.id]||0)>0);
+  if(S.mode==="manage"){
+    return `<div class="cell">
+      <div class="card" data-open="${p.id}">
+        <img src="${p.src}" loading="lazy" alt="" />
+        <div class="check" data-check="${p.id}">✓</div>
+        <div class="veil"></div>
+      </div>
+      <div class="fileline"><b title="${p.name}">${p.name}</b><span>${p.size} · ${p.date}</span></div>
+    </div>`;
+  }
+  return `<div class="card" data-open="${p.id}">
+    <img src="${p.src}" loading="lazy" alt="" />
+    ${dup}${fav}${st}
+    <div class="veil"></div>
+    <span class="hover-date">${p.date} · ${p.camera.split(" ")[0]}</span>
+  </div>`;
+}
+
+/* ---------------- 相册数据 ---------------- */
+const ALBUMS = [
+  { name:"旅行",      cover:"img/photo_5.jpg",  subs:2, updated:"3 天前" },
+  { name:"2024 京都", cover:"img/photo_6.jpg",  subs:0, updated:"1 周前" },
+  { name:"海边",      cover:"img/photo_9.jpg",  subs:0, updated:"2 周前" },
+  { name:"表情包",    cover:"img/meme_2.jpg",   subs:0, updated:"昨天" },
+  { name:"壁纸",      cover:"img/wall_2.jpg",   subs:0, updated:"5 天前" },
+  { name:"截图",      cover:"img/shot_3.jpg",   subs:0, updated:"今天" },
+  { name:"最近 30 天 · 横图", cover:"img/photo_12.jpg", subs:0, updated:"实时", smart:true },
+  { name:"今年 ★★★★★",      cover:"img/photo_7.jpg",  subs:0, updated:"实时", smart:true },
+];
+
+function albumCount(name){
+  if(name==="全部") return photos.length;
+  if(name.startsWith("最近")) return 24;
+  if(name.includes("★★★★★")) return photos.filter(p=>(S.stars[p.id]||0)>=4).length;
+  return photos.filter(p=>p.albums.includes(name)).length;
+}
+
+function albumList(){
+  if(S.album.startsWith("最近")) return photos.slice(0,24);
+  if(S.album.includes("★★★★★")) return photos.filter(p=>(S.stars[p.id]||0)>=4);
+  return photos.filter(p=>p.albums.includes(S.album)||S.album==="全部");
+}
+
+function syncSideCounts(){
+  document.querySelectorAll("[data-album]").forEach(el=>{
+    const c = el.querySelector(".cnt");
+    if(c) c.textContent = albumCount(el.dataset.album);
+  });
+  const g = document.querySelector("[data-gallery] .cnt");
+  if(g) g.textContent = ALBUMS.length;
+}
+
+function galleryHtml(){
+  let albums = ALBUMS.slice();
+  if(S.albumType === "手动") albums = albums.filter(a=>!a.smart);
+  if(S.albumType === "智能") albums = albums.filter(a=>a.smart);
+  if(S.albumSort === "名称") albums.sort((a,b)=>a.name.localeCompare(b.name,"zh"));
+
+  const cards = albums.map(a=>{
+    const c = albumCount(a.name);
+    return `<div class="album-card ${a.smart?'smart-card':''}" data-open-album="${a.name}">
+      <img src="${a.cover}" alt="" />
+      <div class="ac-veil"></div>
+      ${a.smart?`<span class="badge">◇ 智能</span>`:''}
+      <div class="ac-info">
+        <b>${a.name}</b>
+        <span>${c} 张${a.subs?` · ${a.subs} 个子相册`:""} · ${a.updated}</span>
+      </div>
+    </div>`;
+  }).join("");
+
+  return `<div class="gallery-head">
+      <div class="gh-top">
+        <h1>全部相册</h1>
+        <span class="meta">${ALBUMS.length} 个相册 · ${ALBUMS.filter(a=>a.smart).length} 个智能相册</span>
+        <button class="btn primary" style="margin-left:auto">＋ 新建相册</button>
+      </div>
+      <div class="gh-tools">
+        <select class="sselect" data-album-sort>
+          ${["最近更新","名称"].map(o=>`<option ${S.albumSort===o?"selected":""}>${o}</option>`).join("")}
+        </select>
+        <div class="seg">
+          ${["全部","手动","智能"].map(o=>`<button class="${S.albumType===o?"on":""}" data-album-type="${o}">${o}</button>`).join("")}
+        </div>
+        <span class="meta" style="margin-left:auto">共 ${albums.length} 个 · 顶部搜索框可同时搜相册与图片</span>
+      </div>
+    </div>
+    <div class="album-grid">${cards || emptyHtml("没有匹配的相册","换个筛选条件试试")}</div>`;
+}
+
+/* ---------------- 视图渲染 ---------------- */
+function render(){
+  const v = S.view;
+  const browse = (v==="album" || v==="timeline");
+  $("#albumHead").style.display = (v==="album") ? "flex" : "none";
+  $("#toolbar").style.display = (v==="album") ? "flex" : "none";
+  $("#btnImmersive").style.display = (v==="album") ? "" : "none";
+  $("#modeSeg").style.display = (v==="album") ? "flex" : "none";
+  $("#layoutSeg").style.display = browse ? "flex" : "none";
+  document.querySelector(".chips").style.display = (v==="album"||v==="search") ? "flex" : "none";
+  const showTopSearch = true;
+  document.querySelector(".search").style.display = showTopSearch ? "flex" : "none";
+  document.querySelector(".top").style.display = showTopSearch ? "flex" : "none";
+  content.classList.toggle("manage", v==="album" && S.mode==="manage");
+  syncSideCounts();
+  syncTab();
+
+  if(v==="gallery"){ content.innerHTML = galleryHtml(); $("#countLine").textContent=""; return; }
+  if(v==="timeline"){ content.innerHTML = timelineViewHtml(); return; }
+  if(v==="search"){ content.innerHTML = searchViewHtml(); return; }
+  if(v==="dupes"){ content.innerHTML = dupesViewHtml(); return; }
+  if(v==="recycle"){ content.innerHTML = recycleViewHtml(); return; }
+  if(v==="stats"){ content.innerHTML = statsViewHtml(); return; }
+  if(v==="tags"){ content.innerHTML = tagsViewHtml(); return; }
+  if(v==="settings"){ content.innerHTML = settingsViewHtml(); return; }
+
+  const list = albumList();
+  $("#coverImg").style.display = S.mode==="manage" ? "none" : "block";
+  $("#albumTitle").textContent = S.mode==="manage" ? "手机相册 / 2024 / 05" : S.album;
+  $("#albumMeta").textContent = S.mode==="manage"
+    ? `${list.length} 个文件 · 约 1.2 GB · 按名称排序`
+    : `${list.length} 张 · 2023-11 ~ 2024-12 · 约 ${(list.length*0.19).toFixed(1)} GB · iPhone 15 Pro / ILCE-7M3`;
+  $("#countLine").textContent = `${list.length} 张`;
+  const sortSeg = $("#sortSeg");
+  if(sortSeg){
+    const labels = S.mode==="manage" ? ["名称","修改时间"] : ["拍摄时间","加入时间"];
+    sortSeg.querySelectorAll("button").forEach((b,i)=>{ b.textContent = labels[i]; });
+  }
+
+  if(S.layout==="masonry" && S.mode==="album"){
+    content.innerHTML = `<div class="masonry">${list.map(p=>cardHtml(p)).join("")}</div>`;
+    return;
+  }
+  if(S.layout==="grid" || S.mode==="manage"){
+    content.innerHTML = `<div class="grid ${S.mode==='manage'?'dense':''}">${list.map(p=>cardHtml(p)).join("")}</div>`;
+    return;
+  }
+  content.innerHTML = timelineGroupsHtml(list) || emptyHtml("这个相册还没有图片","从时间线拖拽图片进来，或点右上角「＋」");
+}
+
+function emptyHtml(title, sub){
+  return `<div class="empty">${title}<br/><span style="font-size:12.5px">${sub||""}</span></div>`;
+}
+
+function timelineGroupsHtml(list){
+  const groups = new Map();
+  list.forEach(p=>{ (groups.get(p.date)||groups.set(p.date,[]).get(p.date)).push(p); });
+  let html="";
+  [...groups.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([date,items])=>{
+    html += `<div class="day"><b>${fmtDate(date)}</b><span>${items.length} 张</span></div>
+             <div class="grid">${items.map(p=>cardHtml(p)).join("")}</div>`;
+  });
+  return html;
+}
+
+function timelineViewHtml(){
+  return `<div class="view-head">
+      <h1>时间线</h1><span class="meta">全部图片 · ${photos.length} 张 · 按拍摄时间倒序</span>
+      <div class="acts">
+        <div class="mini-search">🔍 <input placeholder="在全部图片中搜索…" /></div>
+        <div class="seg"><button class="on">拍摄时间</button><button>加入时间</button></div>
+        <button class="btn">筛选</button>
+      </div>
+    </div>${timelineGroupsHtml(photos)}`;
+}
+
+function searchViewHtml(){
+  const q = (S.q || "").trim();
+  const hitAlbums = q ? ALBUMS.filter(a=>a.name.includes(q)) : [];
+  const hitPhotos = q ? photos.filter(p=>
+      p.albums.join(" ").includes(q) || p.camera.includes(q) || p.name.includes(q)
+    ) : [];
+  const total = hitAlbums.length + hitPhotos.length;
+
+  const albumBlock = hitAlbums.length ? `
+    <div class="search-sect">
+      <div class="ss-head"><b>相册</b><span>${hitAlbums.length} 个</span></div>
+      <div class="album-grid" style="padding:0">
+        ${hitAlbums.map(a=>`<div class="album-card" data-open-album="${a.name}" style="aspect-ratio:16/9">
+          <img src="${a.cover}" alt="" /><div class="ac-veil"></div>
+          <div class="ac-info"><b>${a.name}</b><span>${albumCount(a.name)} 张</span></div>
+        </div>`).join("")}
+      </div>
+    </div>` : "";
+
+  const photoBlock = hitPhotos.length ? `
+    <div class="search-sect">
+      <div class="ss-head"><b>图片</b><span>${hitPhotos.length} 张</span></div>
+      <div class="grid">${hitPhotos.map(p=>cardHtml(p)).join("")}</div>
+    </div>` : "";
+
+  return `<div class="view-head">
+      <h1>${q?`搜索「${q}」`:"搜索"}</h1>
+      <span class="meta">${q?`匹配 ${hitAlbums.length} 个相册 · ${hitPhotos.length} 张图片 · 用时 ${8+total} ms`:"输入关键词，同时搜相册名、图片、标签与设备"}</span>
+      <div class="acts">
+        <button class="btn">保存为智能相册</button>
+        <button class="btn">清空条件</button>
+      </div>
+    </div>
+    ${total ? `<div style="padding:0 18px 40px;display:flex;flex-direction:column;gap:22px">${albumBlock}${photoBlock}</div>`
+            : emptyHtml(q?`没有找到与「${q}」相关的图片或相册`:"试试搜索「京都」「壁纸」「iPhone」")}`;
+}
+
+function dupesViewHtml(){
+  const groups = [
+    { name:"IMG_0001.HEIC", ids:[0,4,6], note:"完全相同的像素 · 分布在 2 个文件夹", size:"6.3 MB" },
+    { name:"IMG_0005.HEIC", ids:[6,8,13], note:"完全相同的像素 · 3 个文件夹", size:"9.1 MB" },
+    { name:"meme_2.jpg",    ids:[10,11,19], note:"完全相同的像素 · 微信重复保存", size:"0.4 MB" },
+    { name:"wall_2.jpg",    ids:[17,23,27], note:"完全相同的像素 · 2 个文件夹", size:"3.8 MB" }
+  ];
+  return `<div class="view-head">
+      <h1>重复图</h1><span class="meta">${groups.length} 组 · 可回收 19.6 MB</span>
+      <div class="acts">
+        <div class="seg"><button class="on">像素重复</button><button>相似图</button></div>
+        <button class="btn">重新扫描</button>
+      </div>
+    </div>
+    <div class="dup-wrap">
+      ${groups.map(g=>`<div class="dup-card">
+        ${g.ids.map(i=>`<img src="${photos[i].src}" data-open="${photos[i].id}" style="cursor:pointer" alt="" />`).join("")}
+        <div class="dm">
+          <b>${g.name}</b>
+          <span>${g.note}</span>
+          <span>占用 ${g.size} · 保留 1 张可回收 ${g.size}</span>
+          <button class="btn danger">保留第一张，其余入回收站</button>
+        </div>
+      </div>`).join("")}
+    </div>`;
+}
+
+function recycleViewHtml(){
+  const rows = [
+    ["IMG_0043.HEIC","2024/05/18","21.8 MB","今天 10:24"],
+    ["IMG_0044.HEIC","2024/05/18","19.4 MB","今天 10:24"],
+    ["Screenshot_2024.png","截图","2.1 MB","今天 09:02"],
+    ["meme_3.jpg","微信群存图","0.3 MB","昨天 22:41"],
+    ["IMG_0102.HEIC","2024/08/03","24.7 MB","昨天 18:15"]
+  ];
+  return `<div class="view-head">
+      <h1>回收站</h1>
+      <span class="meta">共 ${rows.length} 个文件 · 68.3 MB · 每个根目录下的 <code>.iib_recycle</code></span>
+      <div class="acts"><button class="btn">重建记录</button><button class="btn danger">清空回收站</button></div>
+    </div>
+    <div style="padding:0 18px 40px">
+      ${rows.map(([n,p,s,d],i)=>`<div class="rc-row">
+        <img src="${photos[i*3].src}" alt="" />
+        <div><div class="n">${n}</div><div class="p">删除前位置：${p}</div></div>
+        <div class="sz">${s}</div>
+        <div class="dt">${d}</div>
+        <div style="display:flex;gap:6px"><button class="btn">恢复</button><button class="btn danger">彻底删除</button></div>
+      </div>`).join("")}
+    </div>`;
+}
+
+function statsViewHtml(){
+  const total = photos.length;
+  const gb = (total*0.19).toFixed(1);
+  const byCamera = {};
+  photos.forEach(p=>{ byCamera[p.camera]=(byCamera[p.camera]||0)+1; });
+  const max = Math.max(...Object.values(byCamera));
+  const heat = Array.from({length:364},(_,i)=>{
+    const r = Math.abs(Math.sin(i*1.7)) * 0.9;
+    return `<i style="background:${r<0.08?'#1b2129':`rgba(208,63,10,${0.15+r*0.75})`}"></i>`;
+  }).join("");
+  return `<div class="view-head"><h1>统计</h1><span class="meta">截至 2024-12-12 10:20</span></div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="k">图片总数</div><div class="v">${total}</div><div class="s">本月新增 12</div></div>
+      <div class="stat-card"><div class="k">占用空间</div><div class="v">${gb} GB</div><div class="s">平均 ${(19).toFixed(1)} MB/张</div></div>
+      <div class="stat-card"><div class="k">相册</div><div class="v">${ALBUMS.length}</div><div class="s">其中智能相册 ${ALBUMS.filter(a=>a.smart).length}</div></div>
+      <div class="stat-card"><div class="k">重复图</div><div class="v">3,214</div><div class="s">可回收约 19.6 GB</div></div>
+    </div>
+    <div style="padding:0 18px 40px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="sect"><h3>按设备</h3>
+        ${Object.entries(byCamera).map(([k,v])=>`<div class="bar-row"><span>${k}</span><span class="track"><i style="width:${(v/max*100).toFixed(0)}%"></i></span><span style="text-align:right">${v}</span></div>`).join("")}
+      </div>
+      <div class="sect"><h3>按格式</h3>
+        ${[["HEIC",Math.round(total*0.62)],["JPEG",Math.round(total*0.2)],["PNG",Math.round(total*0.14)],["AVIF",Math.round(total*0.04)]].map(([k,v])=>`<div class="bar-row"><span>${k}</span><span class="track"><i style="width:${(v/total*100).toFixed(0)}%"></i></span><span style="text-align:right">${v}</span></div>`).join("")}
+      </div>
+      <div class="sect" style="grid-column:1/-1"><h3>近一年拍摄</h3><div class="heatmap">${heat}</div></div>
+    </div>`;
+}
+
+function tagsViewHtml(){
+  const groups = [
+    ["我的标签", "手动打的标签，可重命名/合并/设颜色", [["风景",88],["出行",64],["人像",31],["夜景",22],["猫",19]]],
+    ["自动标签", "按来源与文件属性生成，不占用你的标签", [["表情包",312],["壁纸",74],["截图",1204],["UI",88],["原生分辨率",1204]]]
+  ];
+  return `<div class="view-head"><h1>标签</h1><span class="meta">2 组 · 10 个标签</span>
+    <div class="acts"><div class="mini-search">🔍 <input placeholder="搜索标签…" /></div><button class="btn">＋ 新建标签</button></div></div>
+    <div style="padding:0 18px 40px;display:flex;flex-direction:column;gap:18px">
+      ${groups.map(([title,desc,tags])=>`<div class="sect">
+        <h3>${title}</h3><div class="desc">${desc}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;padding-bottom:12px">
+          ${tags.map(([t,c])=>`<button class="chip" style="padding:8px 14px;font-size:13px"># ${t}<span style="color:var(--dim);margin-left:6px">${c}</span></button>`).join("")}
+        </div>
+      </div>`).join("")}
+    </div>`;
+}
+
+/* ---------------- 设置页 ---------------- */function setRow(label, desc, ctl){
+  return `<div class="srow"><div class="lab"><b>${label}</b><span>${desc||""}</span></div><div class="ctl">${ctl}</div></div>`;
+}
+function sw(key){ return `<div class="switch ${S.settings[key]?'on':''}" data-toggle="${key}"><i></i></div>`; }
+function sel(key, opts){ return `<select class="sselect" data-set="${key}">${opts.map(o=>`<option ${S.settings[key]===o?"selected":""}>${o}</option>`).join("")}</select>`; }
+
+function settingsViewHtml(){
+  const st = S.settings;
+  const nav = [["常规","general"],["图库与扫描","library"],["显示","display"],["预览与沉浸流","preview"],["缓存","cache"],["元数据","meta"],["重复与相似","dupes"],["回收站","recycle"],["远程访问","remote"],["AI 功能","ai"],["高级","advanced"],["关于","about"]];
+  return `<div class="settings-wrap">
+    <div class="settings-nav">
+      ${nav.map(([n,k],i)=>`<div class="item ${i===0?"active":""}" data-jump="${k}">${n}</div>`).join("")}
+    </div>
+    <div class="settings-body">
+      <div class="sect" id="set-general"><h3>常规</h3>
+        ${setRow("界面语言","切换后立即生效",sel("lang",["中文","English"]))}
+        ${setRow("主题","深色下图片更突出",sel("theme",["跟随系统","浅色","深色"]))}
+        ${setRow("启动页","打开应用先看到什么",sel("start",["相册画廊","时间线"]))}
+      </div>
+      <div class="sect" id="set-library"><h3>图库与扫描</h3>
+        <div class="desc">已登记 4 个根目录</div>
+        ${setRow("手机相册","D:/Pictures/手机相册 · 62,143 张 · 蓝",`<button class="btn">停用</button><button class="btn">编辑</button>`)}
+        ${setRow("截图","D:/Pictures/截图 · 12,046 张 · 黄",`<button class="btn">停用</button><button class="btn">编辑</button>`)}
+        ${setRow("微信群存图","D:/Pictures/微信 · 8,431 张 · 绿",`<button class="btn">停用</button><button class="btn">编辑</button>`)}
+        ${setRow("添加根目录","把文件夹登记进库，不移动文件",`<button class="btn">＋ 添加</button>`)}
+        ${setRow("扫描间隔","后台定时扫描已登记目录",sel("scanInterval",["60 秒","90 秒","5 分钟","30 分钟"]))}
+        ${setRow("排除规则","系统目录 / 隐藏目录 / 自定义通配符","<button class=\"btn\">编辑规则</button>")}
+        ${setRow("重建索引","清空索引并重新扫描，图片文件不受影响",`<button class="btn">重建</button>`)}
+      </div>
+      <div class="sect" id="set-display"><h3>显示</h3>
+        ${setRow("缩略图档位","256 省空间，512 更清晰（缓存体积翻倍）",sel("thumb",["256","512"]))}
+        ${setRow("网格密度","默认缩略图宽度",`<input class="rng" type="range" min="140" max="300" value="${st.density}" data-set="density" />`)}
+        ${setRow("相册默认布局","进入相册时的布局",sel("layout",["时间线","网格","瀑布流"]))}
+        ${setRow("时间线粒度","无拍摄时间的图按文件时间混入",sel("bucket",["天","月","年"]))}
+        ${setRow("相册内折叠重复","同一像素哈希只显示一张，可展开",sw("collapse"))}
+        ${setRow("模糊占位（LQIP）","先出模糊小图，再淡入原图",sw("lqip"))}
+      </div>
+      <div class="sect" id="set-preview"><h3>预览与沉浸流</h3>
+        ${setRow("快速连看","预览时服务端临时降采样到 1600px，不落盘",sw("fastview"))}
+        ${setRow("沉浸流填充","图片按比例完整显示，还是铺满",sel("fill",["完整显示","铺满裁切"]))}
+        ${setRow("幻灯片间隔","全屏幻灯片播放节奏",sel("slide",["3 秒","5 秒","10 秒"]))}
+      </div>
+      <div class="sect" id="set-cache"><h3>缓存</h3>
+        ${setRow("缓存目录","缩略图与临时文件",`<code style="font-size:12px;color:#cfd8e6">${st.cacheDir}</code><button class="btn">更改</button>`)}
+        ${setRow("上限","超过后按最久未用淘汰",sel("cacheMax",["2 GB","5 GB","8 GB","20 GB"]))}
+        ${setRow("当前占用","10 万张约 3.2 GB",`<button class="btn">清理缓存</button>`)}
+      </div>
+      <div class="sect" id="set-meta"><h3>元数据</h3>
+        ${setRow("提取 GPS","默认关闭，开启后会写入拍摄地点",sw("gps"))}
+        ${setRow("颜色指纹","提取主色调以支持颜色检索",sw("color"))}
+        ${setRow("重扫 EXIF","元数据解析规则更新后可重扫",`<button class="btn">重扫</button>`)}
+      </div>
+      <div class="sect" id="set-dupes"><h3>重复与相似</h3>
+        ${setRow("相似图阈值","pHash 汉明距离，越大越宽松",`<input class="rng" type="range" min="0" max="16" value="${st.phash}" data-set="phash" />`)}
+        ${setRow("打开视图时自动计算","只为新增与修改过的图片计算",sw("autoHash"))}
+      </div>
+      <div class="sect" id="set-recycle"><h3>回收站</h3>
+        ${setRow("位置","每个根目录下的 .iib_recycle，同盘移动，删除很快","")}
+        ${setRow("当前占用","5 个文件 · 68.3 MB",`<button class="btn">打开回收站</button>`)}
+        ${setRow("重建记录","扫码 .iib_recycle 修复丢失的记录条目","<button class=\"btn\">重建</button>")}
+      </div>
+      <div class="sect" id="set-remote"><h3>远程访问</h3>
+        ${setRow("监听地址","仅本机安全；局域网访问请配合 Token",sel("listen",["127.0.0.1","0.0.0.0"]))}
+        ${setRow("端口","修改后需重启服务",`<input class="sinput" value="${st.port}" data-set="port" style="min-width:90px" />`)}
+        ${setRow("设备 Token","手机端访问凭证，可单独撤销","<button class=\"btn\">管理 Token</button>")}
+      </div>
+      <div class="sect" id="set-ai"><h3>AI 功能</h3>
+        <div class="desc">默认关闭。关闭时界面隐藏 prompt 相关入口，但带生成参数的图仍会解析入库。</div>
+        ${setRow("启用 AI 功能","prompt 搜索、主题聚类、智能整理",sw("ai"))}
+        ${setRow("Base URL","OpenAI 兼容接口","<input class=\"sinput\" value=\"https://api.openai.com/v1\" />")}
+        ${setRow("API Key","只显示掩码，接口不回传明文",`<input class="sinput" value="sk-••••••••a1b2" readonly /><button class="btn">更换</button>`)}
+        ${setRow("模型","`AI_MODEL` 与 `EMBEDDING_MODEL`","<input class=\"sinput\" value=\"gpt-4o-mini\" />")}
+      </div>
+      <div class="sect" id="set-advanced"><h3>高级</h3>
+        ${setRow("数据库路径","iib.db 的位置",`<code style="font-size:12px;color:#cfd8e6">D:/workspaces/.../iib.db</code>`)}
+        ${setRow("自动备份","每天首次启动备份，保留 7 份",sw("backup"))}
+        ${setRow("立即备份 / 恢复","恢复前会先备份当前库，服务将重启",`<button class="btn">立即备份</button><button class="btn">从备份恢复</button>`)}
+        ${setRow("导出诊断包","最近 3 天日志 + 脱敏配置 + 索引统计",`<button class="btn">导出</button>`)}
+      </div>
+      <div class="sect danger-zone" id="set-danger"><h3>危险区</h3>
+        ${setRow("清空索引","将删除 100,000 条索引记录，图片文件不受影响",`<button class="btn danger">清空索引</button>`)}
+        ${setRow("清空回收站","将永久删除 5 个文件，共 68.3 MB",`<button class="btn danger">清空回收站</button>`)}
+        ${setRow("重置所有设置","恢复默认设置与界面偏好",`<button class="btn danger">重置</button>`)}
+      </div>
+      <div class="sect" id="set-about"><h3>关于</h3>
+        ${setRow("版本","0.1.0 · 提交 a357e6bb（本地构建）","")}
+        ${setRow("许可","MIT · 基于 zanllp/infinite-image-browsing 改造","<button class=\"btn\">查看许可</button>")}
+        ${setRow("更新","本项目不自动检查更新","")}
+      </div>
+    </div>
+  </div>
+  <div class="restart-hint" id="restartHint">有 1 项修改需重启服务后生效：监听端口</div>`;
+}
+
+/* ---------------- 交互 ---------------- */
+content.addEventListener("click", e=>{
+  const alb = e.target.closest("[data-open-album]");
+  if(alb){ openAlbum(alb.dataset.openAlbum); return; }
+  const star = e.target.closest("[data-star]");
+  if(star){ e.stopPropagation(); const id=+star.closest(".stars").dataset.id; S.stars[id]=+star.dataset.star; render(); toast(`已设为 ${star.dataset.star} 星`); return; }
+  const fav = e.target.closest("[data-fav]");
+  if(fav){ e.stopPropagation(); const id=+fav.dataset.fav; S.favs[id]=!S.favs[id]; render(); toast(S.favs[id]?"已收藏":"已取消收藏"); return; }
+  const dup = e.target.closest("[data-dup]");
+  if(dup){ e.stopPropagation(); toast(`这组有 ${dup.dataset.dup} 张相同图片，已折叠`); return; }
+  const chk = e.target.closest("[data-check]");
+  if(chk){ e.stopPropagation(); chk.closest(".card").classList.toggle("sel"); return; }
+  const tg = e.target.closest("[data-toggle]");
+  if(tg){ S.settings[tg.dataset.toggle] = !S.settings[tg.dataset.toggle]; render();
+    toast(`${tg.dataset.toggle} 已${S.settings[tg.dataset.toggle]?"开启":"关闭"}`); return; }
+  const at = e.target.closest("[data-album-type]");
+  if(at){ S.albumType = at.dataset.albumType; render(); return; }
+  const jump = e.target.closest("[data-jump]");
+  if(jump){
+    document.querySelectorAll(".settings-nav .item").forEach(x=>x.classList.remove("active"));
+    jump.classList.add("active");
+    const el = document.getElementById("set-"+jump.dataset.jump);
+    if(el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+    return;
+  }
+  const open = e.target.closest("[data-open]");
+  if(open){ openImmersive(+open.dataset.open); }
+});
+
+content.addEventListener("change", e=>{
+  const sel = e.target.closest("[data-set]");
+  if(sel){ S.settings[sel.dataset.set] = sel.value; toast("已保存"); }
+  const sort = e.target.closest("[data-album-sort]");
+  if(sort){ S.albumSort = sort.value; render(); }
+});
+content.addEventListener("input", e=>{
+  const rng = e.target.closest("input[type=range][data-set]");
+  if(rng){ S.settings[rng.dataset.set] = rng.value; }
+});
+
+function openAlbum(name){
+  S.view = "album"; S.album = name; S.mode = "album";
+  document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.toggle("on",x.dataset.mode==="album"));
+  document.querySelectorAll(".nav .item").forEach(x=>x.classList.remove("active"));
+  const nav = document.querySelector(`[data-album="${name}"]`);
+  if(nav) nav.classList.add("active");
+  $("#coverImg").src = (ALBUMS.find(a=>a.name===name)||{}).cover || "img/photo_5.jpg";
+  render();
+}
+
+document.querySelector("[data-gallery]").onclick = ()=>{
+  S.view = "gallery";
+  document.querySelectorAll(".nav .item").forEach(x=>x.classList.remove("active"));
+  document.querySelector("[data-gallery]").classList.add("active");
+  render();
+};
+$("#backGallery").onclick = ()=>{
+  S.view = "gallery";
+  document.querySelectorAll(".nav .item").forEach(x=>x.classList.remove("active"));
+  document.querySelector("[data-gallery]").classList.add("active");
+  render();
+};
+
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  S.mode = b.dataset.mode; render();
+  toast(S.mode==="manage"?"管理模式：显示文件名/大小，不折叠重复":"欣赏模式：隐藏文件信息，折叠重复");
+});
+document.querySelectorAll("#layoutSeg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#layoutSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  S.layout = b.dataset.layout; render();
+});
+document.querySelectorAll("[data-album]").forEach(el=>el.onclick=()=>{
+  document.querySelectorAll(".nav .item").forEach(x=>x.classList.remove("active"));
+  el.classList.add("active");
+  openAlbum(el.dataset.album);
+});
+document.querySelectorAll("[data-root]").forEach(el=>el.onclick=()=>{ toast(`打开文件夹：${el.dataset.root}（演示）`); });
+/* ---------------- 移动端：抽屉 + 底部标签栏 ---------------- */
+const drawerMask = document.getElementById("drawerMask");
+$("#menuBtn").onclick = ()=> document.body.classList.toggle("drawer-open");
+drawerMask.onclick = ()=> document.body.classList.remove("drawer-open");
+
+const TAB_VIEW = { timeline:"timeline", gallery:"gallery", search:"search", settings:"settings" };
+document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>{
+  const t = b.dataset.tab;
+  if(t==="folders"){ toast("文件夹视图：原型里从顶部「文件夹」进"); return; }
+  if(t==="search"){
+    const inp = document.querySelector(".search input");
+    if(inp && inp.offsetParent!==null){ inp.focus(); inp.select?.(); }
+    if(!S.q){ S.q = "京都"; }
+    S.view = "search";
+  } else {
+    S.view = TAB_VIEW[t];
+  }
+  syncTab();
+  document.body.classList.remove("drawer-open");
+  render();
+});
+function syncTab(){
+  const map = { timeline:"timeline", gallery:"gallery", album:"gallery", search:"search", settings:"settings" };
+  const active = map[S.view] || "";
+  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on", b.dataset.tab===active));
+}
+
+/* 移动端：点侧栏任意项后收起抽屉 */
+document.querySelectorAll(".nav .item, .side-foot .item").forEach(el=>{
+  el.addEventListener("click", ()=> document.body.classList.remove("drawer-open"));
+});
+
+const NAV_VIEW = { timeline:"timeline", dupes:"dupes", recycle:"recycle", stats:"stats", settings:"settings", tags:"tags" };
+document.querySelectorAll("[data-nav]").forEach(el=>el.onclick=()=>{
+  const v = NAV_VIEW[el.dataset.nav];
+  if(!v){ toast("该页面暂未在原型中实现"); return; }
+  S.view = v;
+  document.querySelectorAll(".nav .item").forEach(x=>x.classList.remove("active"));
+  el.classList.add("active");
+  render();
+});
+
+/* 顶部搜索：回车进入搜索结果页 */
+const topSearch = document.querySelector(".search input");
+if(topSearch){
+  topSearch.addEventListener("keydown", e=>{
+    if(e.key!=="Enter") return;
+    const q = topSearch.value.trim();
+    S.q = q || "旅行";
+    S.view = "search";
+    document.querySelectorAll(".nav .item").forEach(x=>x.classList.remove("active"));
+    render();
+    toast(`搜索「${S.q}」`);
+  });
+}
+$("#zoom").oninput = e=>{ const w=+e.target.value; document.querySelectorAll(".grid").forEach(g=>g.style.gridTemplateColumns=`repeat(auto-fill,minmax(${w}px,1fr))`); };
+
+/* 沉浸流 */
+function openImmersive(id){
+  const list = albumList();
+  S.index = Math.max(0, list.findIndex(p=>p.id===id));
+  $("#immersive").classList.add("open");
+  document.body.classList.add("immersive-open");
+  paintImmersive(list);
+}
+function currentList(){ return albumList(); }
+function paintImmersive(list){
+  const p = list[S.index]; if(!p) return;
+  $("#bigImg").src = p.src;
+  $("#counter").textContent = `${S.index+1} / ${list.length}`;
+  $("#infoTitle").textContent = p.name;
+  $("#infoSub").textContent = `${p.date} · ${p.camera}`;
+  $("#kv").innerHTML = `
+    <dt>拍摄</dt><dd>${p.date}</dd>
+    <dt>设备</dt><dd>${p.camera}</dd>
+    <dt>镜头</dt><dd>${p.lens}</dd>
+    <dt>曝光</dt><dd>${p.iso?("ISO "+p.iso+" · "+p.f+" · "+p.shutter+"s"):"无（非相机拍摄）"}</dd>
+    <dt>尺寸</dt><dd>${p.dims}</dd>
+    <dt>大小</dt><dd>${p.size}</dd>
+    <dt>路径</dt><dd>${p.loc}${p.name}</dd>`;
+  $("#infoAlbums").innerHTML = p.albums.map(a=>`<span class="tag">${a}</span>`).join("");
+  $("#infoTags").innerHTML = (p.albums.includes("表情包")?["搞笑","聊天"]:["风景","出行"]).map(t=>`<span class="tag">#${t}</span>`).join("");
+  $("#actFav").textContent = (S.favs[p.id]?"♥":"♡")+" 收藏";
+  $("#actStar").textContent = "★ "+(S.stars[p.id]||0);
+  $("#floatFav").textContent = S.favs[p.id] ? "♥" : "♡";
+  $("#floatFav").classList.toggle("on", !!S.favs[p.id]);
+  $("#floatStar").style.color = (S.stars[p.id]||0) >= 4 ? "#f5b942" : "";
+}
+$("#prevBtn").onclick=()=>{ const l=currentList(); S.index=(S.index-1+l.length)%l.length; paintImmersive(l); };
+$("#nextBtn").onclick=()=>{ const l=currentList(); S.index=(S.index+1)%l.length; paintImmersive(l); };
+$("#bigImg").onclick=()=>{ const l=currentList(); S.index=(S.index+1)%l.length; paintImmersive(l); };
+$("#closeBtn")?.addEventListener("click", closeImmersive);
+$("#floatClose").onclick = closeImmersive;
+function closeImmersive(){ $("#immersive").classList.remove("open"); document.body.classList.remove("immersive-open"); render(); }
+$("#floatFav").onclick = ()=>{ $("#actFav").click(); };
+$("#floatStar").onclick = ()=>{ $("#actStar").click(); };
+$("#btnImmersive").onclick=()=>{ openImmersive(currentList()[0].id); };
+$("#actFav").onclick=()=>{ const p=currentList()[S.index]; S.favs[p.id]=!S.favs[p.id]; paintImmersive(currentList()); toast(S.favs[p.id]?"已收藏":"已取消收藏"); };
+$("#actStar").onclick=()=>{ const p=currentList()[S.index]; S.stars[p.id]=((S.stars[p.id]||0)+1)%6; paintImmersive(currentList()); toast(`已设为 ${S.stars[p.id]} 星`); };
+
+document.addEventListener("keydown", e=>{
+  const open = $("#immersive").classList.contains("open");
+  if(e.key==="Escape" && open){ closeImmersive(); return; }
+  if(!open){
+    if(e.key.toLowerCase()==="f" && S.mode==="album"){ e.preventDefault(); $("#btnImmersive").click(); }
+    return;
+  }
+  const l = currentList();
+  if(e.key==="ArrowDown"||e.key==="ArrowRight"||e.key===" "){ e.preventDefault(); S.index=(S.index+1)%l.length; paintImmersive(l); }
+  if(e.key==="ArrowUp"||e.key==="ArrowLeft"){ e.preventDefault(); S.index=(S.index-1+l.length)%l.length; paintImmersive(l); }
+  if(e.key.toLowerCase()==="l"){ $("#actFav").click(); }
+  if(/^[1-5]$/.test(e.key)){ const p=l[S.index]; S.stars[p.id]=+e.key; paintImmersive(l); toast(`已设为 ${e.key} 星`); }
+});
+
+render();
+document.querySelector('[data-album="全部"] .cnt').textContent = photos.length;
+document.querySelector('[data-album="旅行"] .cnt').textContent = photos.filter(p=>p.albums.includes("旅行")).length;
+toast("原型：点图片进沉浸流，按 ↑↓ 切换，Esc 退出");
+</script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<script setup>
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { loadAlbums, loadTags, state, toast, uiChoose, uiTagPicker } from "../store";
+import { api, fileUrl } from "../api";
+import { runWd14 } from "../composables/photoActions";
+import { humanSize } from "../utils";
+
+const current = computed(() => state.detail.items[state.detail.index] || null);
+const tagMeta = computed(() => Object.fromEntries((state.tags || []).map((t) => [t.name, t])));
+const detail = ref(null);
+const rawMode = ref(false);
+const imgSrc = computed(() => {
+  if (!current.value) return "";
+  const base = fileUrl(current.value.id);
+  return state.settings.fastview && !rawMode.value ? `${base}?max=1600` : base;
+});
+
+const albumsOf = computed(() => detail.value?.albums || []);
+const fillMode = computed(() => (state.settings.fill === "铺满裁切" ? "cover" : "contain"));
+
+function close() {
+  state.detail.open = false;
+}
+
+function openTiktok() {
+  state.immersive = {
+    open: true,
+    items: state.detail.items,
+    index: state.detail.index,
+  };
+  state.detail.open = false;
+}
+function step(delta) {
+  const n = state.detail.items.length;
+  if (!n) return;
+  state.detail.index = (state.detail.index + delta + n) % n;
+}
+
+async function loadDetail() {
+  const p = current.value;
+  detail.value = null;
+  if (!p) return;
+  try {
+    const fresh = await api.photo(p.id);
+    Object.assign(p, fresh);
+    detail.value = fresh;
+  } catch (err) {
+    /* 忽略 */
+  }
+}
+
+async function toggleFav() {
+  const p = current.value;
+  if (!p) return;
+  p.favorite = !p.favorite;
+  try {
+    await api.rating({ ids: [p.id], favorite: p.favorite });
+  } catch (err) {
+    p.favorite = !p.favorite;
+    toast(err.message);
+  }
+}
+async function cycleStars() {
+  const p = current.value;
+  if (!p) return;
+  const prev = p.stars || 0;
+  p.stars = (prev + 1) % 6;
+  try {
+    await api.rating({ ids: [p.id], stars: p.stars });
+  } catch (err) {
+    p.stars = prev;
+    toast(err.message);
+  }
+}
+async function editTags() {
+  const p = current.value;
+  if (!p) return;
+  const tags = await loadTags();
+  const typeOf = Object.fromEntries(tags.map((t) => [t.name, t.type]));
+  const all = p.tags || [];
+  const custom = all.filter((n) => ["custom", "ai"].includes(typeOf[n]));
+  const system = all.filter((n) => typeOf[n] !== "custom");
+  const res = await uiTagPicker("编辑标签", tags, custom, system);
+  if (!res) return;
+  const chosen = new Set(res.names || []);
+  const cur = new Set(custom);
+  const add = [...chosen].filter((n) => !cur.has(n));
+  const remove = [...new Set([...cur].filter((n) => !chosen.has(n)).concat(res.removed || []))];
+  if (!add.length && !remove.length) return;
+  await api.batch({ ids: [p.id], add_tags: add, remove_tags: remove });
+  toast("标签已更新");
+  await loadTags();
+  await loadDetail();
+}
+
+async function addToAlbum() {
+  const p = current.value;
+  const albums = (await loadAlbums()).filter((a) => a.kind !== "smart");
+  const album = await uiChoose(
+    "加入哪个相册？",
+    albums.map((a) => ({ label: a.name, hint: `${a.count} 张`, value: a }))
+  );
+  if (!album) return;
+  const r = await api.addAlbumMembers(album.id, [p.id]);
+  if (!r.added) {
+    toast("加入失败：图片索引可能已变化，请刷新后重试");
+    window.dispatchEvent(new CustomEvent("iib:data-changed"));
+    return;
+  }
+  toast(`已加入「${album.name}」`);
+  await loadAlbums();
+  window.dispatchEvent(new CustomEvent("iib:data-changed"));
+  await loadDetail();
+}
+async function recycle() {
+  const p = current.value;
+  if (!p) return;
+  await api.recyclePhotos({ ids: [p.id] });
+  toast("已移入回收站");
+  await loadAlbums();
+  window.dispatchEvent(new CustomEvent("iib:data-changed"));
+  state.detail.items.splice(state.detail.index, 1);
+  if (!state.detail.items.length) return close();
+  state.detail.index = state.detail.index % state.detail.items.length;
+}
+async function similar() {
+  const p = current.value;
+  const data = await api.similar(p.id);
+  if (!data.items || !data.items.length) return toast("没有相似图片");
+  state.detail = { open: true, index: 0, items: data.items };
+}
+
+function copyPath() {
+  navigator.clipboard?.writeText(current.value.path);
+  toast("路径已复制");
+}
+
+function onKey(e) {
+  if (!state.detail.open) return;
+  if (e.key === "Escape") close();
+  if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " ") {
+    e.preventDefault();
+    step(1);
+  }
+  if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+    e.preventDefault();
+    step(-1);
+  }
+  if (e.key.toLowerCase() === "l") toggleFav();
+  if (/^[1-5]$/.test(e.key)) {
+    const p = current.value;
+    if (!p) return;
+    p.stars = Number(e.key);
+    api.rating({ ids: [p.id], stars: p.stars });
+  }
+}
+
+watch(() => state.detail.open, (open) => open && loadDetail());
+watch(() => state.detail.index, () => {
+  rawMode.value = false;
+  if (state.detail.open) loadDetail();
+});
+
+onMounted(() => document.addEventListener("keydown", onKey));
+onUnmounted(() => document.removeEventListener("keydown", onKey));
+</script>
+
+<template>
+  <div class="immersive" :class="{ open: state.detail.open && current }">
+    <div v-if="current" class="stage">
+      <span class="counter">{{ state.detail.index + 1 }} / {{ state.detail.items.length }}</span>
+      <video
+        v-if="current.is_video"
+        :src="fileUrl(current.id)"
+        controls
+        autoplay
+        :style="{ maxWidth: '100%', maxHeight: 'calc(100vh - 36px)', objectFit: fillMode }"
+      ></video>
+      <img v-else :src="imgSrc" :alt="current.name" :style="{ objectFit: fillMode }" @click="step(1)" />
+      <div class="float-actions">
+        <button class="fbtn" :class="{ on: current.favorite }" title="收藏 L" @click="toggleFav">{{ current.favorite ? "♥" : "♡" }}</button>
+        <button class="fbtn" title="星级" @click="cycleStars">★</button>
+        <button class="fbtn" title="关闭 Esc" @click="close">✕</button>
+      </div>
+      <button class="navbtn l" @click="step(-1)">‹</button>
+      <button class="navbtn r" @click="step(1)">›</button>
+    </div>
+
+    <aside v-if="current" class="info">
+      <h3>{{ current.name }}</h3>
+      <div class="sub2">
+        {{ (current.taken_at || current.date || "").replace("T", " ") }} ·
+        {{ current.camera || "未知设备" }}
+      </div>
+
+      <dl class="kv">
+        <dt>拍摄</dt><dd>{{ (current.taken_at || "").replace("T", " ") || "—" }}</dd>
+        <dt>设备</dt><dd>{{ current.camera || "—" }}</dd>
+        <dt>镜头</dt><dd>{{ current.lens || "—" }}</dd>
+        <dt>曝光</dt><dd>{{ current.exposure || "—" }}</dd>
+        <dt>尺寸</dt><dd>{{ current.width || "—" }} × {{ current.height || "—" }}</dd>
+        <dt>格式</dt><dd>{{ current.format || "—" }}</dd>
+        <dt>大小</dt><dd>{{ humanSize(current.size) }}</dd>
+        <dt>路径</dt><dd>{{ current.path }}</dd>
+      </dl>
+
+      <div v-if="albumsOf.length" style="margin-top: 12px">
+        <div class="k" style="color: var(--dim); font-size: 12px; margin-bottom: 6px">所属相册</div>
+        <div class="tagrow" style="margin-top: 0">
+          <span v-for="a in albumsOf" :key="a.id" class="tag">
+            {{ a.icon || "▢" }} {{ a.name }}
+          </span>
+        </div>
+      </div>
+
+      <div class="tagrow" title="点击编辑标签" style="cursor: pointer" @click="editTags">
+        <span
+          v-for="tg in current.tags || []"
+          :key="tg"
+          class="tag"
+          :style="{ borderColor: (tagMeta[tg] || {}).color || '' }"
+        >
+          <i v-if="(tagMeta[tg] || {}).icon" :style="{ fontStyle: 'normal', color: (tagMeta[tg] || {}).color || 'inherit' }">
+            {{ (tagMeta[tg] || {}).icon }}
+          </i>
+          {{ tg }}
+        </span>
+        <span v-if="!(current.tags || []).length" class="tag" style="opacity: 0.6">无标签</span>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
+        <button class="btn" @click="toggleFav">{{ current.favorite ? "♥ 已收藏" : "♡ 收藏" }}</button>
+        <button class="btn" @click="cycleStars">★ {{ current.stars || 0 }}</button>
+        <button class="btn" @click="editTags">✎ 标签</button>
+        <button class="btn" @click="runWd14(current)">🏷 WD14</button>
+        <button class="btn" @click="addToAlbum">＋ 入册</button>
+        <button class="btn" @click="similar">≈ 相似</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px">
+        <button class="btn" @click="copyPath">⧉ 复制</button>
+        <button class="btn" @click="api.reveal(current.path)">▭ 打开路径</button>
+        <button
+          v-if="!current.is_video"
+          class="btn"
+          @click="rawMode = !rawMode; toast(rawMode ? '已切换到原图' : '已切回预览图')"
+        >⤓ {{ rawMode ? "预览图" : "原图" }}</button>
+        <button class="btn danger" @click="recycle">♻ 删除</button>
+        <button class="btn" @click="openTiktok">▶ 抖音模式</button>
+        <button class="btn" @click="close">✕ 关闭</button>
+      </div>
+    </aside>
+  </div>
+</template>
