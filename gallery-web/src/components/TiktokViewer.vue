@@ -126,7 +126,7 @@ async function editTags() {
   const typeOf = Object.fromEntries(tags.map((t) => [t.name, t.type]));
   const all = p.tags || [];
   const custom = all.filter((n) => ["custom", "ai"].includes(typeOf[n]));
-  const system = all.filter((n) => typeOf[n] !== "custom");
+  const system = all.filter((n) => !["custom", "ai"].includes(typeOf[n]));
   const res = await uiTagPicker("编辑标签", tags, custom, system);
   if (!res) return;
   const chosen = new Set(res.names || []);

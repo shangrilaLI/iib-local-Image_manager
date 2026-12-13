@@ -61,9 +61,13 @@ async function editTags() {
   const res = await uiTagPicker("编辑标签", tags, [...current], [...systemSet]);
   if (!res) return;
   const chosen = new Set(res.names || []);
-  const add = [...chosen].filter((n) => !current.has(n));
   const remove = [...new Set([...current].filter((n) => !chosen.has(n)).concat(res.removed || []))];
-  if (!add.length && !remove.length) return;
+  const needChange = photos.some((p) => {
+    const own = new Set((p.tags || []).filter((n) => ["custom", "ai"].includes(typeOf[n])));
+    return [...chosen].some((n) => !own.has(n)) || [...own].some((n) => !chosen.has(n));
+  });
+  if (!needChange && !remove.length) return;
+  const add = [...chosen];
   await api.batch({ ids, add_tags: add, remove_tags: remove });
   patchPhotoTags(ids, add, remove);
   toast(`已更新 ${ids.length} 张的标签`);

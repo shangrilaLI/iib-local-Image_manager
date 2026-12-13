@@ -68,7 +68,7 @@ export function makePhotoActions(getPhotos, reload) {
     const typeOf = Object.fromEntries(tags.map((t) => [t.name, t.type]));
     const allNames = p.tags || [];
     const customNames = allNames.filter((n) => ["custom", "ai"].includes(typeOf[n]));
-    const systemNames = allNames.filter((n) => typeOf[n] !== "custom");
+    const systemNames = allNames.filter((n) => !["custom", "ai"].includes(typeOf[n]));
     const res = await uiTagPicker("编辑标签", tags, customNames, systemNames);
     if (!res) return;
     const chosen = new Set(res.names || []);
