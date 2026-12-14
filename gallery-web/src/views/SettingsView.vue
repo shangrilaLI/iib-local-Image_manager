@@ -137,6 +137,7 @@ async function save(patch) {
   if (patch.watch !== undefined) {
     watchState.value = await api.watchStatus().catch(() => ({}));
   }
+  window.dispatchEvent(new CustomEvent("iib:settings-changed", { detail: { source: "settings" } }));
 }
 
 async function toggleRoot(r) {
@@ -451,6 +452,17 @@ watch(
   { deep: true }
 );
 
+async function onExternalSettings(e) {
+  if (e.detail?.source === "settings") return;
+  try {
+    const st = await api.settings();
+    settings.value = { ...settings.value, ...st };
+    Object.assign(state.settings, st);
+  } catch (err) {
+    /* 忽略 */
+  }
+}
+
 let settingsScroller = null;
 let restoringSettings = false;
 
@@ -460,6 +472,7 @@ function onSettingsScroll() {
 }
 
 onMounted(async () => {
+  window.addEventListener("iib:settings-changed", onExternalSettings);
   await load();
   await nextTick();
   settingsScroller = document.querySelector(".content");
@@ -479,6 +492,7 @@ onMounted(async () => {
   }, 60);
 });
 onUnmounted(() => {
+  window.removeEventListener("iib:settings-changed", onExternalSettings);
   if (aiTimer) clearInterval(aiTimer);
   if (scanTimer) clearInterval(scanTimer);
   if (settingsScroller) settingsScroller.removeEventListener("scroll", onSettingsScroll);

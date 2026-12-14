@@ -35,13 +35,16 @@ async function saveCard(patch) {
   all[styleKey.value] = { ...(all[styleKey.value] || {}), ...patch };
   state.settings.cardStyle = all;
   await api.saveSettings({ cardStyle: all });
+  window.dispatchEvent(new CustomEvent("iib:settings-changed", { detail: { source: "view" } }));
 }
 
 function setDensity(e) {
   state.settings.density = +e.target.value;
 }
 function commitDensity(e) {
-  api.saveSettings({ density: +e.target.value });
+  api.saveSettings({ density: +e.target.value }).then(() => {
+    window.dispatchEvent(new CustomEvent("iib:settings-changed", { detail: { source: "view" } }));
+  });
 }
 
 function onDocClick(e) {

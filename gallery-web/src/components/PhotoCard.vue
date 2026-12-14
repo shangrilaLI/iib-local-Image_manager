@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { state, toggleSelect } from "../store";
 import { fmtDuration, humanSize } from "../utils";
-import { thumbUrl } from "../api";
+import { fileUrl, thumbUrl } from "../api";
 
 const props = defineProps({
   photo: { type: Object, required: true },
@@ -65,8 +65,19 @@ function onDragStart(e) {
   e.dataTransfer.effectAllowed = "copy";
 }
 function onImgError(e) {
-  if (e.target.dataset.fallback) return;
-  e.target.dataset.fallback = "1";
+  const img = e.target;
+  if (img.dataset.fallback) return;
+  if (!img.dataset.retrySmall && props.size > 256) {
+    img.dataset.retrySmall = "1";
+    img.src = thumbUrl(props.photo.id, 256);
+    return;
+  }
+  if (!img.dataset.retryFull) {
+    img.dataset.retryFull = "1";
+    img.src = fileUrl(props.photo.id);
+    return;
+  }
+  img.dataset.fallback = "1";
   const label = props.photo.format || "无法预览";
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">` +
@@ -90,6 +101,7 @@ function onImgError(e) {
     >
       <div class="thumb" :style="isMasonry ? {} : thumbStyle">
         <img
+          :key="`${photo.id}-${size}`"
           :src="thumbUrl(photo.id, size)"
           :alt="photo.name"
           loading="lazy"
