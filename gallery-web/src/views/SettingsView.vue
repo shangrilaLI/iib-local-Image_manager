@@ -381,7 +381,7 @@ const sections = computed(() => {
     {
       title: "显示",
       rows: [
-        { label: "缩略图档位", desc: "256 省空间，512 更清晰", type: "select", key: "thumb", options: ["256", "512"] },
+        { label: "缩略图档位", desc: "256 / 512 / 1024，越大越清晰", type: "select", key: "thumb", options: ["256", "512", "1024"] },
         { label: "网格密度", desc: "卡片最小宽度（140–300px）", type: "range", key: "density", min: 140, max: 300 },
         { label: "时间线粒度", desc: "按天或按月分组", type: "select", key: "bucket", options: ["天", "月"] },
         { label: "相册内折叠重复", desc: "同一像素只显示一张，角标可展开", type: "switch", key: "collapse" },
