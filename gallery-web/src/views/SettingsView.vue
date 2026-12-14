@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { loadRoots, loadTags, state, toast, uiAlert, uiConfirm, uiForm, uiPrompt } from "../store";
 import { t } from "../i18n";
 import { api } from "../api";
@@ -420,6 +420,35 @@ const sections = computed(() => {
     .map((s) => ({ ...s, rows: s.rows.filter((r) => !q || `${r.label}${r.desc}`.toLowerCase().includes(q)) }))
     .filter((s) => s.rows.length || !q);
 });
+
+function applySearchFilter() {
+  const q = search.value;
+  document.querySelectorAll(".set-main .sect").forEach((sec) => {
+    const title = (sec.querySelector("h3")?.textContent || "").toLowerCase();
+    const titleMatch = !!q && title.includes(q);
+    let any = false;
+    sec.querySelectorAll(".srow").forEach((row) => {
+      const match =
+        !q || titleMatch || (row.textContent || "").toLowerCase().includes(q);
+      row.style.display = match ? "" : "none";
+      if (match) any = true;
+    });
+    sec.style.display = !q || any ? "" : "none";
+  });
+  document.querySelectorAll(".set-nav button").forEach((btn) => {
+    const sec = document.getElementById("sec-" + btn.textContent);
+    btn.style.display = !q || (sec && sec.style.display !== "none") ? "" : "none";
+  });
+}
+
+watch(
+  [search, loading, roots, tokens, backups],
+  async () => {
+    await nextTick();
+    applySearchFilter();
+  },
+  { deep: true }
+);
 
 let settingsScroller = null;
 let restoringSettings = false;
