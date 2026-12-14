@@ -432,9 +432,9 @@ onUnmounted(() => {
         </div>
         <div class="act-row">
           <button class="btn act-reveal" title="在资源管理器中打开" @click="api.reveal(current.path)">▭ 路径</button>
+          <button class="btn danger act-delete" @click="recycle">♻ 删除</button>
         </div>
         <div class="act-row">
-          <button class="btn danger act-delete" @click="recycle">♻ 删除</button>
           <button class="btn act-tiktok" title="进入抖音模式" @click="openTiktok">▶ 抖音</button>
         </div>
       </div>
