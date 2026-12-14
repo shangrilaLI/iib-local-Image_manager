@@ -36,7 +36,7 @@ function queryKey() {
 
 const formats = ["JPEG", "PNG", "HEIC", "TIFF", "WEBP", "AVIF", "GIF", "BMP", "JXL", "RAW", "MP4", "MOV", "WEBM", "MKV"];
 
-const thumbSize = 512;
+const thumbSize = computed(() => (String(state.settings.thumb || "256") === "512" ? 512 : 256));
 const gridStyle = computed(() => ({
   gridTemplateColumns: `repeat(auto-fill, minmax(${Number(state.settings.density) || 190}px, 1fr))`,
 }));

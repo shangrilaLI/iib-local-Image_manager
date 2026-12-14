@@ -31,6 +31,13 @@ async function saveCard(patch) {
   await api.saveSettings({ cardStyle: all });
 }
 
+function setDensity(e) {
+  state.settings.density = +e.target.value;
+}
+function commitDensity(e) {
+  api.saveSettings({ density: +e.target.value });
+}
+
 function onDocClick(e) {
   if (styleOpen.value && styleWrap.value && !styleWrap.value.contains(e.target)) {
     styleOpen.value = false;
@@ -249,6 +256,11 @@ watch(
             </div>
           </template>
           <div v-else class="sp-note">瀑布流按原图比例，不使用卡片样式</div>
+          <div class="sp-row">
+            <span>网格密度</span>
+            <input type="range" min="140" max="300" :value="Number(state.settings.density) || 190"
+              style="width: 130px; accent-color: #d03f0a" @input="setDensity" @change="commitDensity" />
+          </div>
         </div>
       </div>
       <button v-if="state.photos.length && ['timeline', 'album', 'folders'].includes(state.view)" class="btn" :title="allSelected ? '取消全选' : '全选当前列表（Ctrl+A）'" @click="toggleSelectAll">{{ allSelected ? "全不选" : "全选" }}</button>

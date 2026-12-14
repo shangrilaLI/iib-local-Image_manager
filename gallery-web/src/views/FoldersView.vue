@@ -16,7 +16,7 @@ const photosCursor = ref("");
 const loadingMore = ref(false);
 const parent = ref(null);
 const actions = makePhotoActions(() => photos.value, load);
-const thumbSize = 512;
+const thumbSize = computed(() => (String(state.settings.thumb || "256") === "512" ? 512 : 256));
 const isActiveTab = useIsActiveTab();
 let loadedKey = "";
 function folderKey() {

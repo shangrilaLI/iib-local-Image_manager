@@ -18,7 +18,7 @@ let loadedQ = "";
 const searchPhotos = ref([]);
 const searchLoading = ref(false);
 const searchActions = makePhotoActions(() => searchPhotos.value, loadSearch);
-const thumbSize = 512;
+const thumbSize = computed(() => (String(state.settings.thumb || "256") === "512" ? 512 : 256));
 const gridStyle = computed(() => ({
   gridTemplateColumns: `repeat(auto-fill, minmax(${Number(state.settings.density) || 190}px, 1fr))`,
 }));
