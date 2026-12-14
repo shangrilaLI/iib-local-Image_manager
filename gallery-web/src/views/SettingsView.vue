@@ -28,6 +28,7 @@ const CARD_GROUPS = [
   { key: "albumGrid", label: "相册 · 网格" },
   { key: "folderTimeline", label: "文件夹 · 时间线" },
   { key: "folderGrid", label: "文件夹 · 网格" },
+  { key: "dupesGrid", label: "重复图 · 网格" },
 ];
 
 function card(key) {

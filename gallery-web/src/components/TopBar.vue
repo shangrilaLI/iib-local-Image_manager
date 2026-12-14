@@ -14,15 +14,21 @@ const scanEta = ref("");
 
 const styleOpen = ref(false);
 const styleWrap = ref(null);
+const isDupesView = computed(() => state.view === "dupes");
 const styleKey = computed(() => {
-  const ctx = state.view === "folders" ? "folder" : "album";
-  return ctx + (state.layout === "grid" ? "Grid" : "Timeline");
+  const ctx = isDupesView.value ? "dupes" : state.view === "folders" ? "folder" : "album";
+  const layout = isDupesView.value ? "grid" : state.layout;
+  return ctx + (layout === "grid" ? "Grid" : "Timeline");
 });
 const styleCfg = computed(() => (state.settings.cardStyle || {})[styleKey.value] || {});
-const styleEnabled = computed(() => state.layout !== "masonry");
-const styleLabel = computed(
-  () => `${state.view === "folders" ? "文件夹" : "相册"} · ${state.layout === "grid" ? "网格" : "时间线"}`
+const styleEnabled = computed(() =>
+  isDupesView.value ? true : state.layout !== "masonry"
 );
+const styleLabel = computed(() => {
+  if (isDupesView.value) return "重复图 · 网格";
+  const ctx = state.view === "folders" ? "文件夹" : "相册";
+  return `${ctx} · ${state.layout === "grid" ? "网格" : "时间线"}`;
+});
 
 async function saveCard(patch) {
   const all = { ...(state.settings.cardStyle || {}) };
@@ -222,7 +228,7 @@ watch(
         <button :class="{ on: state.layout === 'grid' }" @click="setLayout('grid')">{{ t("top.layout.grid", state.lang) }}</button>
         <button :class="{ on: state.layout === 'masonry' }" @click="setLayout('masonry')">{{ t("top.layout.masonry", state.lang) }}</button>
       </div>
-      <div class="style-wrap" ref="styleWrap">
+      <div v-if="['timeline', 'album', 'folders', 'dupes'].includes(state.view)" class="style-wrap" ref="styleWrap">
         <button class="btn" :class="{ on: styleOpen }" @click.stop="styleOpen = !styleOpen">⚙ 视图设置</button>
         <div v-if="styleOpen" class="style-pop" @click.stop>
           <div class="sp-title">

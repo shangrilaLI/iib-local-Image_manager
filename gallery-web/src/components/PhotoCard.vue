@@ -13,11 +13,12 @@ const emit = defineEmits(["open", "ctx", "favorite", "stars", "dups"]);
 const selected = computed(() => state.selection.has(props.photo.id));
 const day = computed(() => (props.photo.taken_at || props.photo.date || "").slice(5, 10));
 const taken = computed(() => (props.photo.taken_at || props.photo.date || "").replace("T", " "));
-const isGrid = computed(() => state.layout === "grid");
-const isMasonry = computed(() => state.layout === "masonry");
+const isDupes = computed(() => state.view === "dupes");
+const isGrid = computed(() => isDupes.value || state.layout === "grid");
+const isMasonry = computed(() => !isDupes.value && state.layout === "masonry");
 const styleKey = computed(() => {
-  const ctx = state.view === "folders" ? "folder" : "album";
-  const layout = state.layout === "grid" ? "grid" : "timeline";
+  const ctx = isDupes.value ? "dupes" : state.view === "folders" ? "folder" : "album";
+  const layout = isDupes.value || state.layout === "grid" ? "grid" : "timeline";
   return ctx + layout.charAt(0).toUpperCase() + layout.slice(1);
 });
 const cfg = computed(() => ((state.settings.cardStyle || {})[styleKey.value]) || {});
