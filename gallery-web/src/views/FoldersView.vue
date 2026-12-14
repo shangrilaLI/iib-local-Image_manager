@@ -16,6 +16,7 @@ const photosCursor = ref("");
 const loadingMore = ref(false);
 const parent = ref(null);
 const actions = makePhotoActions(() => photos.value, load);
+const thumbSize = computed(() => (String(state.settings.thumb || "256") === "512" ? 512 : 256));
 const isActiveTab = useIsActiveTab();
 let loadedKey = "";
 function folderKey() {
@@ -179,6 +180,7 @@ watch(
             v-for="p in photos"
             :key="p.id"
             :photo="p"
+            :size="thumbSize"
             @open="actions.openPhoto"
             @dups="actions.showDups"
             @favorite="actions.favorite"
@@ -191,6 +193,7 @@ watch(
             v-for="p in photos"
             :key="p.id"
             :photo="p"
+            :size="thumbSize"
             @open="actions.openPhoto"
             @dups="actions.showDups"
             @favorite="actions.favorite"

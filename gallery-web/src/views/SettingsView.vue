@@ -381,8 +381,8 @@ const sections = computed(() => {
     {
       title: "显示",
       rows: [
-        { label: "缩略图档位", desc: "256 省空间，512 更清晰", type: "select", key: "thumb", options: ["256", "512"] },
-        { label: "网格密度", desc: "缩略图最小宽度", type: "range", key: "density", min: 140, max: 300 },
+        { label: "缩略图清晰度", desc: "256 省空间，512 更清晰", type: "select", key: "thumb", options: ["256", "512"] },
+        { label: "缩略图尺寸", desc: "卡片最小宽度（140–300px）", type: "range", key: "density", min: 140, max: 300 },
         { label: "时间线粒度", desc: "按天或按月分组", type: "select", key: "bucket", options: ["天", "月"] },
         { label: "相册内折叠重复", desc: "同一像素只显示一张，角标可展开", type: "switch", key: "collapse" },
         { label: "隐藏下载相册和导出文件夹", desc: "相册页不显示这两个按钮", type: "switch", key: "hideAlbumExport" },
@@ -391,7 +391,6 @@ const sections = computed(() => {
     {
       title: "预览与沉浸流",
       rows: [
-        { label: "快速连看", desc: "加载 1600px 降采样图", type: "switch", key: "fastview" },
         { label: "沉浸流填充", desc: "完整显示或铺满裁切", type: "select", key: "fill", options: ["完整显示", "铺满裁切"] },
       ],
     },

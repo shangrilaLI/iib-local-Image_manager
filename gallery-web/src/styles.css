@@ -905,3 +905,4 @@ mark{background:rgba(245,185,66,.26);color:#ffd48a;padding:0 1px;border-radius:3
 .stage .img-pan{transition:transform .3s cubic-bezier(.215,.61,.355,1) 0s}
 .stage .img-pan.dragging{transition:none}
 .stage img{transition:transform .3s cubic-bezier(.215,.61,.355,1) 0s}
+.stage img{image-rendering:-webkit-optimize-contrast;image-rendering:high-quality}

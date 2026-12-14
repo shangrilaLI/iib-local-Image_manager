@@ -8,7 +8,6 @@ import { humanSize } from "../utils";
 const current = computed(() => state.detail.items[state.detail.index] || null);
 const tagMeta = computed(() => Object.fromEntries((state.tags || []).map((t) => [t.name, t])));
 const detail = ref(null);
-const rawMode = ref(false);
 const zoom = ref(1);
 const panX = ref(0);
 const panY = ref(0);
@@ -24,11 +23,7 @@ const zoomBounds = computed(() => {
   const b = Number(state.settings.zoomMax) || 500;
   return [Math.max(0.25, Math.min(a, b) / 100), Math.max(Math.max(a, b) / 100, 0.5)];
 });
-const imgSrc = computed(() => {
-  if (!current.value) return "";
-  const base = fileUrl(current.value.id);
-  return state.settings.fastview && !rawMode.value ? `${base}?max=1600` : base;
-});
+const imgSrc = computed(() => (current.value ? fileUrl(current.value.id) : ""));
 
 const albumsOf = computed(() => detail.value?.albums || []);
 const fillMode = computed(() => (state.settings.fill === "铺满裁切" ? "cover" : "contain"));
@@ -306,7 +301,6 @@ watch(() => state.detail.open, (open) => {
   if (open) loadDetail();
 });
 watch(() => state.detail.index, () => {
-  rawMode.value = false;
   resetView();
   baseDims.value = null;
   if (state.detail.open) loadDetail();
@@ -350,6 +344,7 @@ onUnmounted(() => {
           :src="imgSrc"
           :alt="current.name"
           draggable="false"
+          decoding="sync"
           :style="{
             objectFit: fillMode,
             transform: `scale3d(${zoom}, ${zoom}, 1)`,
@@ -437,11 +432,6 @@ onUnmounted(() => {
         </div>
         <div class="act-row">
           <button class="btn act-reveal" title="在资源管理器中打开" @click="api.reveal(current.path)">▭ 路径</button>
-          <button
-            v-if="!current.is_video"
-            class="btn act-raw"
-            @click="rawMode = !rawMode; zoom = 1; toast(rawMode ? '已切换到原图' : '已切回预览图')"
-          >⤓ {{ rawMode ? "预览图" : "原图" }}</button>
         </div>
         <div class="act-row">
           <button class="btn danger act-delete" @click="recycle">♻ 删除</button>
