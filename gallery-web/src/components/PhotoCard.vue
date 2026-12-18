@@ -93,7 +93,7 @@ function onImgError(e) {
   <div :class="showInfo ? 'cell' : ''">
     <div
       class="card"
-      :class="{ sel: selected, 'grid-card': isGrid, 'masonry-card': isMasonry, 'contain-card': !isMasonry }"
+      :class="{ sel: selected, selecting: state.selection.size > 0, 'grid-card': isGrid, 'masonry-card': isMasonry, 'contain-card': !isMasonry }"
       draggable="true"
       @click="onCardClick"
       @contextmenu="onContext"

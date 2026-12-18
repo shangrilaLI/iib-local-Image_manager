@@ -8,7 +8,8 @@ import { state } from "../store";
       <hr v-if="item === '-'" />
       <button
         v-else
-        :class="{ danger: item.danger }"
+        :class="{ danger: item.danger, disabled: item.disabled }"
+        :disabled="item.disabled"
         @click.stop="state.ctx.open = false; item.run && item.run()"
       >{{ item.label }}</button>
     </template>

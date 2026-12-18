@@ -8,6 +8,7 @@ export const state = reactive({
   folderPath: "",
   q: "",
   sort: "taken_desc",
+  folderSort: "name_asc",
   layout: "timeline",
   mode: "album",
   albumOrder: "taken",
@@ -225,6 +226,7 @@ export function currentTabState() {
     folderPath: state.folderPath,
     q: state.q,
     sort: state.sort,
+    folderSort: state.folderSort,
     layout: state.layout,
     mode: state.mode,
     albumOrder: state.albumOrder,
@@ -242,6 +244,7 @@ export function applyTabState(st) {
   state.folderPath = st.folderPath || "";
   state.q = st.q || "";
   state.sort = st.sort || "taken_desc";
+  state.folderSort = st.folderSort || "name_asc";
   state.layout = st.layout || "timeline";
   state.mode = st.mode || "album";
   const ao = st.albumOrders || (st.albumOrder ? { timeline: st.albumOrder, grid: st.albumOrder, masonry: st.albumOrder } : null);

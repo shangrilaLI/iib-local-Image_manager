@@ -908,3 +908,18 @@ mark{background:rgba(245,185,66,.26);color:#ffd48a;padding:0 1px;border-radius:3
 .stage img{image-rendering:-webkit-optimize-contrast;image-rendering:high-quality}
 .stage img{will-change:auto}
 .stage .img-pan{will-change:auto}
+
+/* 文件夹排序按钮 */
+.sort-wrap{position:relative}
+.sort-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:65;min-width:150px;padding:5px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.sort-item{display:block;width:100%;text-align:left;border:0;background:none;color:var(--text);padding:7px 10px;border-radius:7px;font-size:12.5px;cursor:pointer}
+.sort-item:hover{background:var(--panel)}
+.sort-item.on{color:var(--accent,#d03f0a);background:rgba(208,63,10,.12)}
+
+/* 多选视觉 */
+.card.selecting:not(.sel){opacity:.55;filter:saturate(.7)}
+.card.selecting:not(.sel):hover{opacity:.95;filter:none}
+.card.sel{box-shadow:0 0 0 2px var(--accent,#d03f0a),0 0 0 5px rgba(208,63,10,.22)}
+.card.sel .check{width:20px;height:20px;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 2px 8px rgba(0,0,0,.4);font-size:12px}
+.card.sel img{opacity:.9}
+.ctxmenu button.disabled{color:var(--dim);cursor:default;background:none}

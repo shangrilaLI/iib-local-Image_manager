@@ -20,7 +20,30 @@ const thumbSize = computed(() => { const n = Number(state.settings.thumb) || 256
 const isActiveTab = useIsActiveTab();
 let loadedKey = "";
 function folderKey() {
-  return `${path.value}|${state.q}`;
+  return `${path.value}|${state.q}|${state.folderSort || "name_asc"}`;
+}
+
+const FOLDER_SORTS = [
+  { value: "taken_desc", label: "时间 新→旧" },
+  { value: "taken_asc", label: "时间 旧→新" },
+  { value: "name_asc", label: "名称 A→Z" },
+  { value: "name_desc", label: "名称 Z→A" },
+  { value: "size_desc", label: "大小 大→小" },
+  { value: "size_asc", label: "大小 小→大" },
+];
+const sortOpen = ref(false);
+const sortWrap = ref(null);
+const sortLabel = computed(
+  () => FOLDER_SORTS.find((s) => s.value === (state.folderSort || "name_asc"))?.label || "名称 A→Z"
+);
+function setFolderSort(value) {
+  state.folderSort = value;
+  sortOpen.value = false;
+}
+function onDocClick(e) {
+  if (sortOpen.value && sortWrap.value && !sortWrap.value.contains(e.target)) {
+    sortOpen.value = false;
+  }
 }
 
 const path = computed(() => state.folderPath || "");
@@ -42,7 +65,7 @@ async function load() {
     parent.value = data.parent || null;
     photosTotal.value = data.photos_here || 0;
     if (state.q) {
-      const params = { q: state.q, limit: 500, offset: 0, sort: "name_asc" };
+      const params = { q: state.q, limit: 500, offset: 0, sort: state.folderSort || "name_asc" };
       if (path.value) {
         params.dir = path.value;
         params.dir_subtree = 1;
@@ -53,7 +76,7 @@ async function load() {
       state.photos = photos.value;
       loadedKey = folderKey();
     } else if (path.value) {
-      const photosData = await api.photos({ dir: path.value, limit: 200, offset: 0, sort: "name_asc" });
+      const photosData = await api.photos({ dir: path.value, limit: 200, offset: 0, sort: state.folderSort || "name_asc" });
       photos.value = photosData.items || [];
       state.photos = photos.value;
       loadedKey = folderKey();
@@ -77,7 +100,7 @@ async function loadMore() {
       dir: path.value,
       limit: 200,
       offset: photos.value.length,
-      sort: "name_asc",
+      sort: state.folderSort || "name_asc",
     });
     photos.value = [...photos.value, ...(data.items || [])];
     state.photos = photos.value;
@@ -117,15 +140,28 @@ function onDataChanged() {
 onMounted(() => {
   load();
   window.addEventListener("iib:data-changed", onDataChanged);
+  document.addEventListener("click", onDocClick);
 });
 
-onUnmounted(() => window.removeEventListener("iib:data-changed", onDataChanged));
+onUnmounted(() => {
+  window.removeEventListener("iib:data-changed", onDataChanged);
+  document.removeEventListener("click", onDocClick);
+});
 
 watch(
   () => state.q,
   () => {
     if (!isActiveTab()) return;
     if (loadedKey === folderKey()) return;
+    load();
+  }
+);
+
+watch(
+  () => state.folderSort,
+  () => {
+    if (!isActiveTab() || state.view !== "folders") return;
+    loadedKey = "";
     load();
   }
 );
@@ -137,6 +173,18 @@ watch(
       <h1>{{ t('title.folders', state.lang) }}</h1>
       <span class="meta">{{ path || "选择根目录进入" }}<template v-if="state.q"> · 搜索“{{ state.q }}”</template></span>
       <div class="acts">
+        <div ref="sortWrap" class="sort-wrap">
+          <button class="btn" title="排序方式" @click.stop="sortOpen = !sortOpen">⇅ {{ sortLabel }}</button>
+          <div v-if="sortOpen" class="sort-pop" @click.stop>
+            <button
+              v-for="o in FOLDER_SORTS"
+              :key="o.value"
+              class="sort-item"
+              :class="{ on: (state.folderSort || 'name_asc') === o.value }"
+              @click="setFolderSort(o.value)"
+            >{{ o.label }}</button>
+          </div>
+        </div>
         <button v-if="path" class="btn" @click="addFolderToAlbum">整个文件夹加入相册</button>
         <button v-if="path" class="btn" @click="scanHere">扫描此目录</button>
         <button v-if="parent" class="btn" @click="enter(parent === '.' ? '' : parent)">↑ 上一级</button>

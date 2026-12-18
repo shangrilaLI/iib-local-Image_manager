@@ -1,5 +1,5 @@
 <script setup>
-import { clearSelection, loadAlbums, loadTags, patchPhotoTags, state, toast, uiChoose, uiTagPicker } from "../store";
+import { clearSelection, loadAlbums, loadTags, patchPhotoTags, state, toast, uiChoose, uiPrompt, uiTagPicker } from "../store";
 import { api, downloadUrl } from "../api";
 
 async function addToAlbum() {
@@ -18,6 +18,43 @@ async function addToAlbum() {
   toast(`已加入「${album.name}」`);
   clearSelection();
   await loadAlbums();
+}
+
+async function moveToAlbum() {
+  const ids = [...state.selection];
+  if (!ids.length) return;
+  const albums = (await loadAlbums()).filter(
+    (a) => a.kind !== "smart" && a.id !== state.albumId
+  );
+  if (!albums.length) return toast("没有其他手动相册");
+  const target = await uiChoose(
+    "移动到哪个相册？",
+    albums.map((a) => ({ label: a.name, hint: `${a.count} 张`, value: a }))
+  );
+  if (!target) return;
+  const r = await api.addAlbumMembers(target.id, ids);
+  if (!r.added) {
+    toast("移动失败：图片索引可能已变化，请刷新后重试");
+    window.dispatchEvent(new CustomEvent("iib:data-changed"));
+    return;
+  }
+  await api.removeAlbumMembers(state.albumId, ids);
+  toast(`已移动到「${target.name}」`);
+  clearSelection();
+  await loadAlbums();
+  window.dispatchEvent(new CustomEvent("iib:data-changed"));
+}
+
+async function moveToFolder() {
+  const ids = [...state.selection];
+  if (!ids.length) return;
+  const dest = await uiPrompt("移动到文件夹", state.folderPath || "", "目 录");
+  if (!dest) return;
+  const r = await api.move({ ids, dest });
+  if (r.errors && r.errors.length) return toast(r.errors[0].error || "移动失败");
+  toast(`已移动 ${ids.length} 张`);
+  clearSelection();
+  window.dispatchEvent(new CustomEvent("iib:data-changed"));
 }
 
 async function runWd14Batch() {
@@ -122,7 +159,9 @@ async function recycle() {
   <div class="batchbar" :class="{ on: state.selection.size > 0 }">
     <span class="n">已选 {{ state.selection.size }} 张</span>
     <button v-if="state.view === 'album' && state.albumId" class="btn" @click="removeFromAlbum">－ 移出相册</button>
+    <button v-if="state.view === 'album' && state.albumId" class="btn" @click="moveToAlbum">↗ 移动到相册</button>
     <button v-else class="btn" @click="addToAlbum">＋ 加入相册</button>
+    <button v-if="state.view === 'folders'" class="btn" @click="moveToFolder">↗ 移动到…</button>
     <button class="btn" @click="editTags">编辑标签</button>
     <button class="btn" @click="runWd14Batch">WD14 反推</button>
     <button class="btn" @click="fav">♡ 收藏</button>
