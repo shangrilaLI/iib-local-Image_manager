@@ -923,3 +923,11 @@ mark{background:rgba(245,185,66,.26);color:#ffd48a;padding:0 1px;border-radius:3
 .card.sel .check{width:20px;height:20px;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 2px 8px rgba(0,0,0,.4);font-size:12px}
 .card.sel img{opacity:.9}
 .ctxmenu button.disabled{color:var(--dim);cursor:default;background:none}
+
+/* 多选边框按视图区分：相册用图片边框，文件夹用卡片边框 */
+.card.sel{box-shadow:none}
+.card.view-folders.sel{outline:2px solid var(--accent,#d03f0a);outline-offset:2px;border-radius:10px}
+.card.view-folders.sel img{outline:none}
+.card.view-album.sel .thumb{transition:transform .35s ease}
+.card.view-album.sel:hover .thumb{transform:scale(1.03)}
+.card.view-album.sel:hover img{transform:none}
